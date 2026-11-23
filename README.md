@@ -1,99 +1,78 @@
-# ClearTalk — deployment guide
+# Tutu Desk
 
-This is a standalone version of ClearTalk: an English-learning app for Malaysian admin staff, with an AI Topic Builder and AI-assisted notice drafting.
+Tutu Desk is a phone and laptop workspace for the administrator of Tutu Dance Ballet Academy in Malaysia. It opens in a device workspace. The connected web edition also lets the admin sign in on both devices to share saved work.
 
-It's a web app that installs to a phone or tablet home screen like an app (a PWA) — not an App Store / Play Store app. No coding is required to deploy it, just clicking through a few free signups.
+## Install on iPhone using Vercel
 
-**What you're setting up:**
-- **Supabase** — a free database that stores each user's progress, so it syncs across their devices and stays private to them.
-- **Vercel** — free hosting that gives the app a real URL, plus runs the small server-side function that talks to the AI (so your API key never sits in browser code).
-- **An Anthropic API key** — this is what powers the two AI features. It's billed separately from any Claude.ai subscription, pay-as-you-go, typically fractions of a cent per generation.
+You can do the one-time setup in Safari on your iPhone. The iPhone edition works without a laptop, a Supabase account or an AI key.
 
-Total time: roughly 30–45 minutes, all free-tier.
+1. Sign in to Vercel with your GitHub account and deploy the `tutu-desk-iphone` branch using the link below. Follow Vercel’s prompts to create the project and its repository copy. The included configuration builds the app with Vite. Leave environment variables empty for a device-only workspace. [Deploy Tutu Desk on Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FJIE-123alt%2FEPRO%2Ftree%2Ftutu-desk-iphone&project-name=tutu-desk-iphone&repository-name=tutu-desk-iphone)
+2. When Vercel finishes, open the project’s **production** `.vercel.app` address in Safari. Use this same address for future updates.
+3. In Safari, tap **Share → Add to Home Screen**. In the compact toolbar, **Share** is under **More**. Leave **Open as Web App** on if it appears, then tap **Add**.
+4. Open the new **Tutu Desk** icon while online and wait for **Ready for offline use**. The **iPhone app** section shows the download status and lets you retry an interrupted download.
 
----
+The app stores the grammar lessons, writing templates, artwork and photo reader for offline use. Try closing it, switching on flight mode and reopening the icon. Saved work belongs to that Home Screen app and address. Removing the app or clearing its website data can erase device records. Account sync and optional AI assistance use an internet connection.
 
-## 1. Create a Supabase project
+If you already manage a Vercel project for the repository, deploy the `tutu-desk-iphone` branch from that project. Select **Vite** with `npm run build` and the `dist` output directory. Use the production domain when installing on the phone.
 
-1. Go to [supabase.com](https://supabase.com) → sign up (free) → **New project**.
-2. Once it's ready, open the **SQL Editor** → **New query**.
-3. Paste in the contents of `supabase-schema.sql` (included in this project) and click **Run**. This creates one table (`progress`) with security rules so each user can only ever see their own data.
-4. Go to **Settings → API**. Copy the **Project URL** and the **anon public** key — you'll need both shortly.
-5. Optional, for smoother personal/team use: go to **Authentication → Providers → Email** and turn **off** "Confirm email" so new users can sign in immediately without checking their inbox. (Leave it on if you'd rather have that extra verification step.)
+## Use the app
 
-## 2. Get an Anthropic API key
+- **Grammar studio** includes nine ballet studio lessons across three levels and three everyday English lessons. Each lesson has a six-question practice activity. Studio lessons include Bahasa Melayu notes and studio examples. Completed lessons add words to vocabulary review.
+- **Announcement writer** creates formal drafts for class rescheduling, holiday closures, fees, rehearsals and general announcements. Enter the confirmed details, generate a draft, review its title and message, then save or copy it. Writing checks suggest targeted corrections without changing dates or fees.
+- **Photo to Excel** reads printed rosters. Choose a picture, drop it on the page or tap **Take photo** on a phone. Use a clear, straight-on image with one name per line. The reader recognises Latin-script names and can pick up a class or group column. Check spelling and order against the photo, edit any row, and add or remove entries. **Add another photo** appends a second page. **Export Excel** downloads a numbered `.xlsx` workbook with an optional class or group column. **Save list** keeps the editable list in your workspace.
+- **Studio phrasebook** offers English and Bahasa Melayu expressions. Search, bookmark or copy a phrase.
+- **My notebook** stores learning notes and completed activities.
 
-1. Go to [console.anthropic.com](https://console.anthropic.com) → sign up → **API Keys** → **Create Key**.
-2. Copy the key (starts with `sk-ant-...`) — you won't be able to see it again, so save it somewhere safe.
-3. Since you mentioned others will use this too: go to **Settings → Limits** and set a monthly spending cap so usage across everyone can't run away unexpectedly. A few dollars a month comfortably covers a small group generating vocab/notices regularly.
+The writer prepares text for an administrator to review and share. Times in templates use Malaysian local time. Photos and raw recognised text are processed in the browser. A saved list contains its title, reviewed names and groups. You can type any spelling or script in the review table.
 
-## 3. Push this project to GitHub
+## Standalone edition
 
-1. Create a new (private is fine) repository on [github.com](https://github.com).
-2. From this folder:
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial commit"
-   git branch -M main
-   git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
-   git push -u origin main
-   ```
+Unzip the portable release and open **Tutu Desk.html** in a desktop browser. This file includes the artwork, fonts, lessons, templates, text-recognition engine, language data and Excel writer. It works offline. Keep it in the same location and use the same browser profile to revisit saved work. Private browsing or clearing browser storage can remove device data.
 
-## 4. Deploy to Vercel
+To use this edition on a phone, connect the phone and laptop to the same private Wi-Fi. On a laptop with Python 3, run `python3 "Open on phone.py"` in the extracted folder (on Windows, use `py "Open on phone.py"`). Open the displayed phone address in your phone's browser and keep the laptop window open. This launcher serves the app file. Each device keeps its own saved work, and you can share an exported Excel file between them. For automatic sync, use the connected web edition below.
 
-1. Go to [vercel.com](https://vercel.com) → sign up (you can use your GitHub account) → **Add New → Project** → import the repository you just pushed.
-2. Vercel will auto-detect it as a Vite project — leave the build settings as default.
-3. Before deploying, open **Environment Variables** and add:
-   | Name | Value |
-   |---|---|
-   | `VITE_SUPABASE_URL` | your Supabase Project URL |
-   | `VITE_SUPABASE_ANON_KEY` | your Supabase anon public key |
-   | `ANTHROPIC_API_KEY` | your Anthropic API key (from step 2) |
-4. Click **Deploy**. After a minute or two you'll get a live URL like `cleartalk-yourname.vercel.app`.
+## Develop and build
 
-That URL is the app. Anyone can open it in a browser and use it — nothing further to install on your end.
+Use Node.js 22 or later with npm. From the repository root, run the following commands.
 
-## 5. Install it on a phone or tablet
-
-- **iPhone/iPad:** open the URL in **Safari** → tap the Share icon → **Add to Home Screen**.
-- **Android:** open the URL in **Chrome** → tap the ⋮ menu → **Add to Home screen** / **Install app**.
-
-It'll then open full-screen with its own icon, like a normal app.
-
-## 6. Sharing this with others
-
-Because sign-in uses Supabase Auth, this already supports multiple people — just share the URL. Each person taps **Create account**, sets their own email + password, and everything they do (progress, streaks, notes, saved notices) is private to their account only; nobody can see anyone else's data.
-
-Two things worth knowing as you share it more widely:
-- **Cost scales with use.** All AI generations run through your Anthropic key, so more users generating more content means a bit more spend — the cap from step 2 keeps this bounded.
-- **Sign-ups are open by default.** Anyone with the link can create an account. If you'd rather it stay invite-only, in Supabase go to **Authentication → Providers → Email** and disable public sign-ups — you'd then create accounts for people manually from the Supabase dashboard (**Authentication → Users → Add user**).
-
----
-
-## Local development (optional)
-
-If you want to run it on your own computer first:
-
-```bash
-npm install
-cp .env.example .env.local
-# edit .env.local with your real Supabase URL + anon key
+```sh
+npm ci
 npm run dev
 ```
 
-The AI features won't work locally unless you also run `vercel dev` (which loads the `/api` function with your `ANTHROPIC_API_KEY`) instead of `npm run dev`. For a quick look at the UI, `npm run dev` alone is enough — everything else needs the deployed version.
+The default development server and production build work without environment variables. Run the following commands for automated checks and distributable builds.
 
-## What's included
+```sh
+npm test
+npm run build
+npm run build:portable
+```
 
-- `src/App.jsx` — the entire app (lessons, quizzes, spaced-repetition review, AI Topic Builder, Notes & Notice Drafts)
-- `src/Auth.jsx` — sign-in / sign-up screen
-- `src/supabaseClient.js` — Supabase connection
-- `api/claude.js` — serverless function that keeps your AI key server-side only
-- `supabase-schema.sql` — the one table + security rules to run in Supabase
+The web build is in `dist/`. The standalone edition is in `dist-portable/Tutu Desk.html`. Run `npm run preview` to serve the web build locally.
 
-## Known limitations
+## Account sync
 
-- This is a PWA, not a native App Store / Play Store app — installing it is a browser action ("Add to Home Screen"), not an app-store download.
-- No offline support — it needs a network connection (for Supabase and the AI features).
-- I built and syntax/build-checked this project, but haven't run it against a live Supabase project or a live AI key myself — please do a full click-through after your first deploy (sign up, complete a lesson, try both AI features, close and reopen to confirm progress persisted) and let me know if anything needs fixing.
+For one admin on two devices, connect the web edition to a Supabase project. Apply `supabase-schema.sql` once to a new project. Enable email authentication and disable **Allow new users to sign up** in Supabase Authentication settings. In **Authentication → Users → Add user**, create and confirm the studio admin's email and password. Configure the following variables before building the frontend.
+
+| Variable | Use |
+| --- | --- |
+| `VITE_SUPABASE_URL` | Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | Supabase publishable or anon public key |
+
+Open the web address on both devices and sign in using the initials in the top-right corner. Sign in before saving work you want on both devices. Device and account workspaces keep separate records. Saved name lists refresh when returning to the app or opening **Saved lists**. Simultaneous edits to the same list preserve the later edit as a separate copy. The table uses row-level security for per-user access.
+
+In local development the two public settings can go in an ignored `.env.local` file. The development UI supports creating a disposable account when it connects to a loopback Supabase server. The original ClearTalk progress table, lesson IDs, saved drafts and vocabulary records remain compatible.
+
+## Optional AI assistance
+
+The web edition includes the Vercel function `api/claude.js` for signed-in users. It can refine a draft or generate vocabulary for a custom topic. The server verifies the Supabase session and sends the selected draft or topic to Anthropic. Store `ANTHROPIC_API_KEY` in server-side environment settings. The optional `ANTHROPIC_MODEL` setting selects a different Messages API model. The default is `claude-sonnet-4-6`.
+
+For a hosted installation, import the repository into Vercel with the Vite preset, set the two public Supabase variables and add the server-side key if AI is needed. Vercel serves the frontend and the API function. For local function development use `vercel dev --local` with the same settings. The static edition supports all guided lessons and announcement templates.
+
+## Managed cloud workspace
+
+The prepared environment includes `/workspace/.cleartalk-dev/run-local`. From `/workspace/EPRO`, use `/workspace/.cleartalk-dev/run-local dev` for local Supabase, Vite and the Vercel function. Use `/workspace/.cleartalk-dev/run-local build` for a build connected to the local backend.
+
+## Artwork and fonts
+
+The ballet shoe illustration was created for this interface. DM Sans and Playfair Display are self-hosted. Their licence files are in `public/fonts/`. Attribution for the on-device reader, English language data and Excel writer is in `public/licences/ocr-and-excel.txt`.

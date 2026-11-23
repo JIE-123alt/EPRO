@@ -6,13 +6,19 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:portable": "node scripts/build-portable.mjs",
+    "test": "node --test"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
+    "@tesseract.js-data/eng": "1.0.0",
     "lucide-react": "^0.383.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0",
+    "write-excel-file": "4.1.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",

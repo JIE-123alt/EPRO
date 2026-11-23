@@ -1,129 +1,207 @@
 import React, { useState } from "react";
-import { GraduationCap } from "lucide-react";
-import { supabase } from "./supabaseClient";
+import { ArrowRight, Cloud, HardDrive, LogOut } from "lucide-react";
+import { localRegistration, supabase } from "./supabaseClient";
+import { defaultData } from "./studio";
 
-const C = {
-  bg: "#EEF1F5",
-  ink: "#15181D",
-  inkSoft: "#667085",
-  inkFaint: "#9AA3AF",
-  fill: "rgba(15,23,42,0.045)",
-  blue: "#0A84FF",
-  red: "#E11D48",
-};
-
-export default function Auth() {
-  const [mode, setMode] = useState("signin"); // 'signin' | 'signup'
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [info, setInfo] = useState(null);
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (!email.trim() || !password.trim()) return;
-    setLoading(true);
-    setError(null);
-    setInfo(null);
+export default function Auth({
+  session,
+  data,
+  change,
+  status,
+  toast,
+  unsavedEditor,
+}) {
+  const [mode, setMode] = useState("signin"),
+    [email, setEmail] = useState(""),
+    [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [message, setMessage] = useState("");
+  const maySwitch = () =>
+    !unsavedEditor ||
+    window.confirm("Switch workspaces and discard unsaved editor changes?");
+  async function submit(event) {
+    event.preventDefault();
+    if (!maySwitch()) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
     try {
-      if (mode === "signin") {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        if (error) throw error;
+      const credentials = { email: email.trim(), password };
+      const result =
+        mode === "signin"
+          ? await supabase.auth.signInWithPassword(credentials)
+          : await supabase.auth.signUp(credentials);
+      if (result.error) throw result.error;
+      if (result.data.session) {
+        window.location.hash = "/overview";
+        toast("Signed in to your account workspace.");
       } else {
-        const { error } = await supabase.auth.signUp({ email: email.trim(), password });
-        if (error) throw error;
-        setInfo("Account created. If email confirmation is enabled on this project, check your inbox, then sign in.");
         setMode("signin");
+        setMessage("Check your inbox to confirm your email, then sign in.");
       }
-    } catch (err) {
-      setError(err.message || "Something went wrong. Please try again.");
+    } catch (e) {
+      setError(e.message);
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   }
-
+  async function signOut() {
+    if (!maySwitch()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      window.location.hash = "/overview";
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <div style={{ background: `radial-gradient(1000px 500px at 50% -10%, rgba(10,132,255,0.08), transparent 60%), ${C.bg}` }} className="min-h-[100dvh] w-full flex items-center justify-center p-5">
-      <div style={{ backgroundColor: "rgba(255,255,255,0.8)", borderColor: "rgba(255,255,255,0.6)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.8), 0 20px 40px -12px rgba(15,23,42,0.16)" }} className="w-full max-w-sm rounded-3xl border p-6">
-        <div className="flex items-center gap-2.5 mb-6">
-          <div style={{ background: `linear-gradient(135deg, ${C.blue}, #4DA3FF)` }} className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0">
-            <GraduationCap size={20} color="#fff" />
-          </div>
-          <div>
-            <div style={{ color: C.ink }} className="text-base font-bold tracking-tight leading-tight">
-              ClearTalk
-            </div>
-            <div style={{ color: C.inkFaint }} className="text-[11px] leading-tight">
-              English for work &amp; life
-            </div>
-          </div>
+    <>
+      <div className="page-title">
+        <div>
+          <h1>My workspace</h1>
+          <p>Manage your studio drafts, name lists and learning progress.</p>
         </div>
-
-        <div style={{ backgroundColor: C.fill }} className="inline-flex rounded-2xl p-1 gap-1 w-full mb-5">
-          {["signin", "signup"].map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => {
-                setMode(m);
-                setError(null);
-                setInfo(null);
-              }}
-              style={mode === m ? { backgroundColor: "#fff", color: C.ink, boxShadow: "0 1px 2px rgba(15,23,42,0.08)" } : { backgroundColor: "transparent", color: C.inkSoft }}
-              className="flex-1 rounded-xl py-2 text-xs font-bold uppercase tracking-wide"
-            >
-              {m === "signin" ? "Sign in" : "Create account"}
-            </button>
-          ))}
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            style={{ backgroundColor: C.fill, color: C.ink }}
-            className="w-full rounded-2xl p-3.5 text-sm outline-none focus:ring-2 border-0"
-          />
-          <input
-            type="password"
-            required
-            minLength={6}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password (min 6 characters)"
-            style={{ backgroundColor: C.fill, color: C.ink }}
-            className="w-full rounded-2xl p-3.5 text-sm outline-none focus:ring-2 border-0"
-          />
-
-          {error && (
-            <div style={{ color: C.red }} className="text-xs">
-              {error}
-            </div>
-          )}
-          {info && (
-            <div style={{ color: C.blue }} className="text-xs">
-              {info}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading || !email.trim() || !password.trim()}
-            className="mt-1 rounded-2xl py-3.5 text-sm font-bold text-white transition-transform active:scale-95"
-            style={{ backgroundColor: C.blue, boxShadow: "0 8px 20px -6px rgba(10,132,255,0.45)", opacity: loading ? 0.7 : 1 }}
-          >
-            {loading ? "Please wait..." : mode === "signin" ? "Sign in" : "Create account"}
-          </button>
-        </form>
-
-        <p style={{ color: C.inkFaint }} className="text-[11px] mt-4 text-center leading-relaxed">
-          Your progress, notes, and notices are private to your account only.
-        </p>
       </div>
-    </div>
+      <div className="lesson-grid">
+        <div className="panel form-panel">
+          <span className="icon-tile rose">
+            {session ? <Cloud /> : <HardDrive />}
+          </span>
+          <h2>{session ? "Account workspace" : "Device workspace"}</h2>
+          <p className="prose">
+            {session
+              ? "Your lessons, notes, drafts and name lists sync to " +
+                session.user.email +
+                "."
+              : "Your lessons, notes, drafts and name lists are saved in this browser. Anyone using this browser profile can open them."}
+          </p>
+          <p className="muted">
+            {Object.keys(data.completedLessons).length} lessons completed ·{" "}
+            {data.notices.length} saved drafts
+          </p>
+          {session && (
+            <button
+              className="btn secondary"
+              disabled={busy || !!status}
+              onClick={signOut}
+            >
+              <LogOut /> Sign out
+            </button>
+          )}
+          <button
+            className="text-btn danger"
+            disabled={!!status}
+            onClick={() => {
+              if (
+                window.confirm(
+                  "Erase all lessons, saved phrases, notes, drafts and name lists in this " +
+                    (session ? "account" : "device") +
+                    " workspace? This cannot be undone.",
+                )
+              ) {
+                change(() => ({ ...defaultData }));
+                toast("Workspace reset.");
+              }
+            }}
+          >
+            Reset this workspace
+          </button>
+        </div>
+        {!session && (
+          <section className="panel form-panel">
+            <h2>Account sync</h2>
+            {supabase ? (
+              <>
+                <p className="muted">
+                  Use the same admin account on your phone and laptop. Your
+                  browser workspace stays separate.
+                </p>
+                {localRegistration && (
+                  <div className="tabs">
+                    <button
+                      className={mode === "signin" ? "selected" : ""}
+                      onClick={() => {
+                        setMode("signin");
+                        setError("");
+                        setMessage("");
+                      }}
+                    >
+                      Sign in
+                    </button>
+                    <button
+                      className={mode === "signup" ? "selected" : ""}
+                      onClick={() => {
+                        setMode("signup");
+                        setError("");
+                        setMessage("");
+                      }}
+                    >
+                      Create account
+                    </button>
+                  </div>
+                )}
+                <form className="form-panel" onSubmit={submit}>
+                  <label>
+                    Email address
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      autoComplete="email"
+                      required
+                      placeholder="you@example.com"
+                    />
+                  </label>
+                  <label>
+                    Password
+                    <input
+                      type="password"
+                      minLength={6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      autoComplete={
+                        mode === "signup" ? "new-password" : "current-password"
+                      }
+                      required
+                      placeholder="At least 6 characters"
+                    />
+                  </label>
+                  <button className="btn" disabled={busy || !!status}>
+                    {busy
+                      ? "Please wait…"
+                      : mode === "signin"
+                        ? "Sign in"
+                        : "Create account"}{" "}
+                    <ArrowRight />
+                  </button>
+                </form>
+              </>
+            ) : (
+              <p className="prose">
+                This edition saves your work on this device. To sync between
+                your phone and laptop, sign in to the studio’s connected web
+                edition on both.
+              </p>
+            )}
+          </section>
+        )}
+      </div>
+      {error && (
+        <p className="alert" role="alert">
+          {error}
+        </p>
+      )}
+      {message && (
+        <p className="feedback" role="status">
+          {message}
+        </p>
+      )}
+    </>
   );
 }

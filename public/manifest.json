@@ -1,12 +1,16 @@
 {
-  "name": "ClearTalk - English for Work & Life",
-  "short_name": "ClearTalk",
-  "start_url": "/",
+  "id": "./",
+  "name": "Tutu Desk",
+  "short_name": "Tutu Desk",
+  "description": "English practice, studio announcements and photo-to-Excel name lists for Tutu Dance Ballet Academy.",
+  "lang": "en-MY",
+  "scope": "./",
+  "start_url": "./",
   "display": "standalone",
-  "background_color": "#EEF1F5",
-  "theme_color": "#0A84FF",
+  "background_color": "#faf9f6",
+  "theme_color": "#834761",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
