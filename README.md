@@ -13,7 +13,7 @@ You can do the one-time setup in Safari on your iPhone. The iPhone edition works
 
 The app stores the grammar lessons, writing templates, artwork and photo reader for offline use. Try closing it, switching on flight mode and reopening the icon. Saved work belongs to that Home Screen app and address. Removing the app or clearing its website data can erase device records. Account sync and optional AI assistance use an internet connection.
 
-If you already manage a Vercel project for the repository, deploy the `tutu-desk-iphone` branch from that project. Select **Vite** with `npm run build` and the `dist` output directory. Use the production domain when installing on the phone.
+If the deploy link cannot access your repository, sign in to Vercel, choose **Add New → Project**, grant Vercel’s GitHub app access to `JIE-123alt/EPRO` and import **EPRO**. You can also use an existing Vercel project connected to this repository. In the project’s **Settings → Environments → Production → Branch Tracking**, set `tutu-desk-iphone`. Under **Deployments**, choose **Create Deployment**, enter that branch and deploy it. Use the production domain once this build is ready. [Open Vercel’s project importer](https://vercel.com/new)
 
 ## Use the app
 
