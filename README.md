@@ -1,4 +1,5 @@
 # CXE
+[Open CXE on the web](https://tutu-zj88.vercel.app/)
 
 CXE is a personal iPhone and laptop workspace for a ballet studio administrator in Malaysia. It opens in a device workspace. The connected web edition also lets the administrator sign in on both devices to share saved work.
 
