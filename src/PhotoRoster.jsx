@@ -432,7 +432,7 @@ export default function PhotoRoster({
           <section className="panel roster-source">
             <div className="section-head">
               <h2>Source photo</h2>
-              <span className="icon-tile peach small">
+              <span className="icon-tile sky small">
                 <ScanLine />
               </span>
             </div>
@@ -462,7 +462,7 @@ export default function PhotoRoster({
                 </>
               ) : (
                 <>
-                  <span className="icon-tile peach">
+                  <span className="icon-tile sky">
                     <ImagePlus />
                   </span>
                   <h3>Choose a roster photo</h3>

@@ -1,4 +1,4 @@
-import { formatDay, studioName } from "./studio.js";
+import { formatDay } from "./studio.js";
 export const templates = [
   {
     id: "reschedule",
@@ -152,8 +152,7 @@ export function composeNotice(type, audience, values) {
       audience.toLowerCase() +
       ",\n\n" +
       message +
-      "\n\nKind regards,\n" +
-      studioName,
+      "\n\nKind regards,\nStudio Administration",
   };
 }
 

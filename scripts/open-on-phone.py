@@ -1,4 +1,4 @@
-"""Serve the portable Tutu Desk app on a laptop's private Wi-Fi network."""
+"""Serve the portable CXE app on a laptop's private Wi-Fi network."""
 
 import argparse
 import shutil
@@ -7,7 +7,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-app_file = Path(__file__).with_name("Tutu Desk.html")
+app_file = Path(__file__).with_name("CXE.html")
+if not app_file.is_file():
+    # Existing installations can keep their original file URL and its browser storage.
+    previous_file = Path(__file__).with_name("Tutu Desk.html")
+    if previous_file.is_file():
+        app_file = previous_file
 
 
 class AppHandler(BaseHTTPRequestHandler):
@@ -60,11 +65,11 @@ def main():
     if not 1 <= port <= 65535:
         parser.error("Choose a port between 1 and 65535.")
     if not app_file.is_file():
-        raise SystemExit("Keep this launcher next to Tutu Desk.html in the extracted folder.")
+        raise SystemExit("Keep this launcher next to CXE.html in the extracted folder.")
     try:
         server = ThreadingHTTPServer(("0.0.0.0", port), AppHandler)
     except OSError as error:
-        raise SystemExit(f"Could not start Tutu Desk on port {port}. {error}") from error
+        raise SystemExit(f"Could not start the app on port {port}. {error}") from error
     with server:
         print(f"On this laptop, open http://localhost:{port}/", flush=True)
         addresses = wifi_addresses()

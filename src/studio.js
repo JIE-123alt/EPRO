@@ -1,6 +1,6 @@
 import { lessons } from "./curriculum.js";
 
-export const studioName = "Tutu Dance Ballet Academy";
+export const appName = "CXE";
 export const levels = ["beginner", "intermediate", "advanced"];
 export const defaultData = {
   completedLessons: {},
@@ -41,6 +41,11 @@ export function formatDay(
         ...options,
         timeZone: "Asia/Kuala_Lumpur",
       }).format(d);
+}
+export function greeting(date) {
+  const hour = Number(formatDay(date, { hour: "numeric", hourCycle: "h23" }));
+  if (hour < 12) return "Good morning";
+  return hour < 18 ? "Good afternoon" : "Good evening";
 }
 export function normalise(raw) {
   const data = { ...defaultData, ...raw };
@@ -212,6 +217,42 @@ export const phrases = [
     group: "Parent enquiries",
     en: "Should you have any questions, please contact the studio office.",
     bm: "Sekiranya ada pertanyaan, sila hubungi pejabat studio.",
+  },
+  {
+    id: "absence-follow-up",
+    group: "Parent enquiries",
+    en: "We missed your child in class today. Would you like to arrange a replacement lesson?",
+    bm: "Anak tuan/puan tidak hadir ke kelas hari ini. Adakah tuan/puan ingin mengatur kelas ganti?",
+  },
+  {
+    id: "check-payment",
+    group: "Fees and payments",
+    en: "I’ll check the payment in OClass and send you the receipt.",
+    bm: "Saya akan menyemak bayaran dalam OClass dan menghantar resit kepada tuan/puan.",
+  },
+  {
+    id: "teacher-replacement",
+    group: "Class updates",
+    en: "Could you confirm which studio is available for the replacement lesson?",
+    bm: "Bolehkah tuan/puan mengesahkan studio yang tersedia untuk kelas ganti?",
+  },
+  {
+    id: "rad-exam-name",
+    group: "RAD examinations",
+    en: "Please check that the name on the examination form matches your child’s identification document.",
+    bm: "Sila pastikan nama pada borang peperiksaan sama seperti yang tertera pada dokumen pengenalan anak tuan/puan.",
+  },
+  {
+    id: "competition-costume",
+    group: "Competitions and events",
+    en: "Please let us know who will collect your child’s competition costume.",
+    bm: "Sila maklumkan kepada kami siapa yang akan mengambil kostum pertandingan anak tuan/puan.",
+  },
+  {
+    id: "supplier-delivery",
+    group: "Office administration",
+    en: "Could you confirm when the office supplies will be delivered?",
+    bm: "Bolehkah tuan/puan mengesahkan bila bekalan pejabat akan dihantar?",
   },
 ];
 export const dailyPhrase = () =>

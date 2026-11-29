@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { appName } from "./studio";
 import {
   Check,
   ChevronRight,
@@ -117,8 +118,8 @@ export default function PhoneApp({ phone }) {
     <>
       <div className="page-title">
         <div>
-          <h1>Tutu Desk on iPhone</h1>
-          <p>Open your studio workspace from its Home Screen icon.</p>
+          <h1>{appName} on iPhone</h1>
+          <p>Open your personal workspace from the {appName} icon.</p>
         </div>
       </div>
       <div className="lesson-grid">
@@ -133,11 +134,11 @@ export default function PhoneApp({ phone }) {
           </h2>
           {phone.installed ? (
             <p className="prose">
-              Tap the Tutu Desk icon whenever you need your studio tools.
+              Tap the {appName} icon whenever you need your studio tools.
             </p>
           ) : (
             <ol className="phone-steps">
-              <li>Open the studio’s web address in Safari on your iPhone.</li>
+              <li>Open this web address in Safari on your iPhone.</li>
               <li>
                 Tap <b>Share</b>. In Safari’s compact layout, tap <b>More</b>{" "}
                 first.
@@ -147,14 +148,14 @@ export default function PhoneApp({ phone }) {
                 on if shown, then tap <b>Add</b>.
               </li>
               <li>
-                Open the new Tutu Desk icon while online and wait for{" "}
+                Open the new {appName} icon while online and wait for{" "}
                 <b>Ready for offline use</b>.
               </li>
             </ol>
           )}
         </section>
         <section className="panel form-panel">
-          <span className="icon-tile sage">
+          <span className="icon-tile sky">
             {phone.status === "ready" ? <Check /> : <Download />}
           </span>
           <h2 aria-live="polite">{statusText[phone.status]}</h2>
@@ -162,13 +163,13 @@ export default function PhoneApp({ phone }) {
             {
               {
                 preparing:
-                  "Keep Tutu Desk open while it saves the lessons, announcement templates and photo reader on this device.",
+                  "Keep the app open while it saves the lessons, announcement templates and photo reader on this device.",
                 ready:
                   "You can practise grammar, write announcements, read a roster photo and export Excel files in your device workspace, even in flight mode.",
                 failed:
                   "Connect to the internet and retry the download. If storage is full, free some space on this device.",
                 unavailable:
-                  "Open the studio’s HTTPS address in Safari to download the offline copy.",
+                  "Open this app’s HTTPS address in Safari to download the offline copy.",
               }[phone.status]
             }
           </p>

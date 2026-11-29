@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "Tutu Desk",
-  "short_name": "Tutu Desk",
-  "description": "English practice, studio announcements and photo-to-Excel name lists for Tutu Dance Ballet Academy.",
+  "name": "CXE",
+  "short_name": "CXE",
+  "description": "A personal workspace for Malaysian studio English, parent announcements and class lists.",
   "lang": "en-MY",
   "scope": "./",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#faf9f6",
-  "theme_color": "#834761",
+  "background_color": "#fcf9f9",
+  "theme_color": "#fcf7f8",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }

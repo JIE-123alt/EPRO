@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [
     react(),
     {
-      name: "tutu-offline-app",
+      name: "offline-workspace",
       apply: "build",
       writeBundle: {
         order: "post",

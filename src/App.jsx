@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Check,
   ChevronRight,
+  Crown,
   Feather,
   ScanLine,
   Layers,
@@ -16,14 +17,13 @@ import {
   PanelLeft,
   Plus,
   Quote,
-  Ribbon,
   Smartphone,
   Sparkles,
   UserRound,
   X,
 } from "lucide-react";
 import { lessons } from "./curriculum";
-import { dailyPhrase, formatDay, today, togglePhrase } from "./studio";
+import { appName, dailyPhrase, formatDay, greeting, togglePhrase } from "./studio";
 import { supabase } from "./supabaseClient";
 import useWorkspace from "./useWorkspace";
 import Auth from "./Auth";
@@ -33,6 +33,7 @@ import { Grammar, Lesson, LessonRow, Review } from "./Learning";
 import { Notebook, Phrasebook } from "./Library";
 import PhoneApp, { hasPhoneApp, PhoneShortcut, usePhoneApp } from "./PhoneApp";
 import pointeShoes from "/art/pointe-shoes.webp?url";
+import appIcon from "/icon-192.png?url";
 
 const workspaceNav = [
   { path: "overview", label: "Overview", icon: LayoutDashboard },
@@ -59,18 +60,13 @@ function getRoute() {
 }
 function Brand() {
   return (
-    <a href="#/overview" className="brand" aria-label="Tutu Desk overview">
-      <span className="brand-icon">
-        <Ribbon strokeWidth={1.5} />
-      </span>
-      <span>
-        Tutu <i>Desk</i>
-        <small>STUDIO WORKSPACE</small>
-      </span>
+    <a href="#/overview" className="brand" aria-label={appName + " overview"}>
+      <img className="brand-icon" src={appIcon} width="48" height="48" alt="" />
+      <span className="wordmark">{appName}</span>
     </a>
   );
 }
-function Navigation({ page, onClose, open }) {
+function Navigation({ page, onClose, open, signedIn }) {
   return (
     <>
       <button
@@ -112,15 +108,20 @@ function Navigation({ page, onClose, open }) {
             </div>
           ))}
         </nav>
-        <div className="sidebar-bottom">
-          <span className="academy-monogram">
-            T<span>✧</span>
+        <a
+          className="sidebar-bottom"
+          href="#/account"
+          onClick={onClose}
+          aria-label="My workspace settings"
+        >
+          <span className="profile-icon">
+            <UserRound />
           </span>
           <div>
-            <b>Tutu Dance</b>
-            <small>Ballet Academy</small>
+            <b>My workspace</b>
+            <small>{signedIn ? "Account workspace" : "Saved on this device"}</small>
           </div>
-        </div>
+        </a>
       </aside>
     </>
   );
@@ -138,7 +139,7 @@ const tools = [
     title: "Announcement writer",
     description: "Turn studio details into polished, parent-ready notices.",
     icon: Feather,
-    colour: "sage",
+    colour: "sky",
   },
   {
     path: "phrases",
@@ -153,10 +154,10 @@ const tools = [
     description:
       "Read a roster photo, check the names and export an Excel list.",
     icon: ScanLine,
-    colour: "peach",
+    colour: "sky",
   },
 ];
-function Overview({ data, change, phone }) {
+function Overview({ data, change, phone, now }) {
   const studioLessons = lessons.filter((l) => l.track === "admin");
   const next = studioLessons.find((l) => !data.completedLessons[l.id]);
   const done = studioLessons.filter((l) => data.completedLessons[l.id]).length;
@@ -174,8 +175,10 @@ function Overview({ data, change, phone }) {
     <>
       <div className="page-title dashboard-title">
         <div>
-          <h1>Studio overview</h1>
-          <p>Your learning and writing desk at Tutu Dance Ballet Academy.</p>
+          <h1>
+            {greeting(now)}, <em>Princess</em>
+          </h1>
+          <p>Practise English, write to parents and prepare your class lists.</p>
         </div>
         <a className="btn secondary new-notice" href="#/announcements/new">
           <Plus /> New announcement
@@ -190,9 +193,6 @@ function Overview({ data, change, phone }) {
           fetchPriority="high"
         />
         <div className="hero-content">
-          <div className="hero-label">
-            <span /> Learning spotlight
-          </div>
           <h2>
             English for the <em>ballet studio.</em>
           </h2>
@@ -289,7 +289,7 @@ function Workspace({ session, toast, phone }) {
   const [route, setRoute] = useState(getRoute),
     [open, setOpen] = useState(false),
     [collapsed, setCollapsed] = useState(false);
-  const [currentDate, setCurrentDate] = useState(today);
+  const [now, setNow] = useState(() => new Date());
   const [unsavedAnnouncement, setUnsavedAnnouncement] = useState(false);
   const [unsavedRoster, setUnsavedRoster] = useState(false);
   const main = useRef(null),
@@ -302,9 +302,12 @@ function Workspace({ session, toast, phone }) {
       window.scrollTo(0, 0);
     }
     window.addEventListener("hashchange", navigate);
-    const timer = setInterval(() => setCurrentDate(today()), 60000);
+    const updateClock = () => setNow(new Date());
+    const timer = setInterval(updateClock, 60000);
+    document.addEventListener("visibilitychange", updateClock);
     return () => {
       window.removeEventListener("hashchange", navigate);
+      document.removeEventListener("visibilitychange", updateClock);
       clearInterval(timer);
     };
   }, []);
@@ -357,12 +360,11 @@ function Workspace({ session, toast, phone }) {
   const { page, item } = route;
   const name = areas.find((n) => n.path === page)?.label;
   useEffect(() => {
-    document.title = name + " · Tutu Desk";
+    document.title = name + " · " + appName;
   }, [name]);
   const selected =
     item &&
     [...lessons, ...(data?.customLessons || [])].find((l) => l.id === item);
-  const initials = session?.user.email?.slice(0, 2).toUpperCase() || "SA";
   return (
     <div className={"app-shell " + (collapsed ? "collapsed" : "")}>
       <a
@@ -375,7 +377,12 @@ function Workspace({ session, toast, phone }) {
       >
         Skip to content
       </a>
-      <Navigation page={page} open={open} onClose={() => setOpen(false)} />
+      <Navigation
+        page={page}
+        open={open}
+        onClose={() => setOpen(false)}
+        signedIn={!!session}
+      />
       <div className="workspace">
         <header className="topbar">
           <div className="breadcrumbs">
@@ -393,14 +400,17 @@ function Workspace({ session, toast, phone }) {
               <PanelLeft />
             </button>
             <span className="desktop-crumb">Workspace</span>
-            <span className="mobile-brand">Tutu Desk</span>
+            <a className="mobile-brand" href="#/overview" aria-label={appName + " overview"}>
+              <img src={appIcon} width="24" height="24" alt="" />
+              {appName}
+            </a>
             <ChevronRight />
             <b>{name}</b>
           </div>
           <div className="top-right">
             <span className="header-date">
               <CalendarDays />
-              {formatDay(currentDate, {
+              {formatDay(now, {
                 weekday: "short",
                 day: "numeric",
                 month: "short",
@@ -417,7 +427,7 @@ function Workspace({ session, toast, phone }) {
               }
               aria-label="Open my workspace"
             >
-              {initials}
+              <Crown aria-hidden="true" />
             </a>
           </div>
         </header>
@@ -438,7 +448,7 @@ function Workspace({ session, toast, phone }) {
             ) : (
               <>
                 {page === "overview" && (
-                  <Overview data={data} change={change} phone={phone} />
+                  <Overview data={data} change={change} phone={phone} now={now} />
                 )}
                 {page === "iphone" && <PhoneApp phone={phone} />}
                 {page === "grammar" &&

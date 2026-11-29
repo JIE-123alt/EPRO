@@ -34,7 +34,9 @@ for (const name of ["dm-sans", "playfair-display", "playfair-display-italic"]) {
     await dataUrl("fonts/" + name + ".woff2", "font/woff2"),
   );
 }
+const icon = await dataUrl("icon-192.png", "image/png");
 const js = entry.code
+  .replaceAll("/icon-192.png", icon)
   .replaceAll(
     "/art/pointe-shoes.webp",
     await dataUrl("art/pointe-shoes.webp", "image/webp"),
@@ -52,7 +54,7 @@ html = html
     /<link\b[^>]*rel="(?:stylesheet|manifest|apple-touch-icon)"[^>]*>/g,
     "",
   )
-  .replace("/icon-192.png", await dataUrl("icon-192.png", "image/png"))
+  .replace("/icon-192.png", icon)
   .replace("</head>", () => "<style>" + css + "</style></head>")
   .replace(
     "</body>",
@@ -65,9 +67,9 @@ html = html
   );
 const dir = resolve("dist-portable");
 await mkdir(dir, { recursive: true });
-await writeFile(resolve(dir, "Tutu Desk.html"), html);
+await writeFile(resolve(dir, "CXE.html"), html);
 await writeFile(
   resolve(dir, "Open on phone.py"),
   await read("scripts/open-on-phone.py"),
 );
-console.log("Standalone app written to dist-portable/Tutu Desk.html");
+console.log("Standalone app written to dist-portable/CXE.html");

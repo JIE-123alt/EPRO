@@ -5,11 +5,19 @@ import {
   buildQuiz,
   completeLesson,
   dayAfter,
+  greeting,
   normalise,
   recordDay,
 } from "../src/studio.js";
 import { composeNotice, writingChecks } from "../src/noticeTemplates.js";
 import handler from "../api/claude.js";
+
+test("the personal greeting follows the time in Malaysia", () => {
+  assert.equal(greeting(new Date("2026-11-29T03:59:00Z")), "Good morning");
+  assert.equal(greeting(new Date("2026-11-29T04:00:00Z")), "Good afternoon");
+  assert.equal(greeting(new Date("2026-11-29T10:00:00Z")), "Good evening");
+  assert.equal(greeting(new Date("2026-11-29T16:00:00Z")), "Good morning");
+});
 
 test("all lessons have six answerable questions and explanations", () => {
   for (const lesson of lessons) {
@@ -117,6 +125,7 @@ test("rehearsals and general notices use the supplied details", () => {
   });
   assert.equal(note.title, "Costume collection");
   assert.ok(note.body.startsWith("Dear teachers and staff,"));
+  assert.ok(note.body.endsWith("Kind regards,\nStudio Administration"));
   assert.throws(() =>
     composeNotice("general", "Dancers", { subject: "  ", message: "Hello" }),
   );

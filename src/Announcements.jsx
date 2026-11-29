@@ -291,7 +291,7 @@ export default function Announcements({
           <form className="panel form-panel" onSubmit={generate}>
             <div className="section-head">
               <h2>Studio details</h2>
-              <span className="icon-tile sage small">
+              <span className="icon-tile sky small">
                 <FileText />
               </span>
             </div>

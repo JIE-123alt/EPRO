@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { runInNewContext } from "node:vm";
 import { writeOfflineWorker } from "../scripts/build-offline-worker.mjs";
+import { appName } from "../src/studio.js";
 
 test("the offline release includes lazy photo assets and revises the cache when they change", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "tutu-offline-test-"));
@@ -92,6 +93,11 @@ test("the Home Screen manifest keeps the installation in the published app's dir
     await readFile(new URL("../public/manifest.json", import.meta.url), "utf8"),
   );
   assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.name, appName);
+  assert.equal(manifest.short_name, appName);
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(html.includes(`name="apple-mobile-web-app-title" content="${appName}"`));
+  assert.ok(html.includes(`name="theme-color" content="${manifest.theme_color}"`));
   const directory = "https://studio.example/iphone/";
   for (const key of ["scope", "start_url", "id"])
     assert.equal(new URL(manifest[key], directory).href, directory);
