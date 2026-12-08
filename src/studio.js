@@ -1,4 +1,5 @@
 import { lessons } from "./curriculum.js";
+import { extraQuestions } from "./extraQuestions.js";
 
 export const appName = "CXE";
 export const levels = ["beginner", "intermediate", "advanced"];
@@ -90,9 +91,23 @@ export function shuffled(items) {
   }
   return copy;
 }
-export function buildQuiz(lesson) {
+const GRAMMAR_PER_QUIZ = 3;
+export function questionBank(lesson) {
+  return [...(lesson.questions || []), ...(extraQuestions[lesson.id] || [])];
+}
+// Pass `seen` to control the history yourself (tests). Without it, the quiz
+// uses and updates this browser's saved history for the lesson.
+export function buildQuiz(lesson, seen) {
+  const remember = seen === undefined;
+  if (remember) seen = loadSeen(lesson.id);
   const words = shuffled(lesson.vocab);
-  const grammar = (lesson.questions || []).map((q) => ({
+  const bank = questionBank(lesson);
+  // Unseen questions first, then fill from already-seen ones if needed.
+  const unseen = shuffled(bank.filter((q) => !seen.includes(q.question)));
+  const used = shuffled(bank.filter((q) => seen.includes(q.question)));
+  const grammar = shuffled(
+    [...unseen, ...used].slice(0, GRAMMAR_PER_QUIZ),
+  ).map((q) => ({
     ...q,
     options: shuffled(q.options),
     kind: "Grammar",
@@ -115,7 +130,33 @@ export function buildQuiz(lesson) {
     ]),
     explanation: w.example,
   }));
-  return [...grammar, ...vocab];
+  const quiz = [...grammar, ...vocab];
+  if (remember) saveSeen(lesson.id, nextSeen(lesson, seen, quiz));
+  return quiz;
+}
+// Remember which questions were shown; reset once the whole bank is used.
+export function nextSeen(lesson, seen = [], quiz = []) {
+  const shown = quiz.filter((q) => q.kind === "Grammar").map((q) => q.question);
+  const merged = [...new Set([...seen, ...shown])];
+  const all = questionBank(lesson).map((q) => q.question);
+  return all.every((q) => merged.includes(q)) ? [] : merged;
+}
+// The seen list lives in this browser only; losing it just repeats questions.
+const seenKey = (lessonId) => "cxe-seen-" + lessonId;
+export function loadSeen(lessonId) {
+  try {
+    const list = JSON.parse(localStorage.getItem(seenKey(lessonId)) || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+export function saveSeen(lessonId, list) {
+  try {
+    localStorage.setItem(seenKey(lessonId), JSON.stringify(list));
+  } catch {
+    /* storage unavailable: practice still works */
+  }
 }
 export function completeLesson(data, lesson, score, total, entry) {
   const prev = data.completedLessons[lesson.id];
