@@ -93,13 +93,17 @@ export function shuffled(items) {
 }
 const GRAMMAR_PER_QUIZ = 3;
 const STORE_KEY = "cxe-practice-v1";
+// Days until a question is due again after each correct answer in a row.
+const INTERVALS = [0, 1, 3, 7, 14, 30];
+const MASTERED_BOX = 3; // correct on spaced days, now due in a week or more
 export function questionBank(lesson) {
   return [...(lesson.questions || []), ...(extraQuestions[lesson.id] || [])];
 }
 
 // ---- Practice history (saved in this browser, per lesson) -----------------
-// lesson history = { round, last: [keys shown last round], items: { key: {
-//   shown, lastRound, right, wrong, lastCorrect, streak } } }
+// lesson history = { round, last: [keys shown last round], mixedLast: [key],
+//   items: { key: { shown, lastRound, right, wrong, lastCorrect, streak,
+//   box, due } } }   (box = 0 missed ... 5 well known; due = YYYY-MM-DD)
 function readStore() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
@@ -120,6 +124,7 @@ export function loadHistory(lessonId) {
   return {
     round: Number(h?.round) || 0,
     last: Array.isArray(h?.last) ? h.last : [],
+    mixedLast: Array.isArray(h?.mixedLast) ? h.mixedLast : [],
     items: h?.items && typeof h.items === "object" ? h.items : {},
   };
 }
@@ -133,45 +138,96 @@ export function resetPractice(lessonId) {
   delete store[lessonId];
   writeStore(store);
 }
-// Call this each time the learner answers a question.
-export function recordAnswer(lessonId, question, correct) {
+// What we know about one question. Older saved records (no box/due) count as
+// answered and due today.
+function stateOf(entry, date) {
+  if (!entry || (!entry.right && !entry.wrong)) return { fresh: true };
+  const box = Number.isInteger(entry.box)
+    ? entry.box
+    : entry.lastCorrect === false
+      ? 0
+      : 1;
+  return { fresh: false, box, due: entry.due || date };
+}
+// Call this each time the learner answers a question. A question that comes
+// from another lesson (mixed-in review) carries its own lessonId.
+export function recordAnswer(lessonId, question, correct, date = today()) {
   if (!question?.key) return;
-  const history = loadHistory(lessonId);
+  const target = question.lessonId || lessonId;
+  const history = loadHistory(target);
   const e = history.items[question.key] || {};
+  const s = stateOf(e, date);
+  let box;
+  let due;
+  if (!correct) {
+    box = 0; // missed: it rests one round, then comes back today
+    due = date;
+  } else if (s.fresh) {
+    box = 1;
+    due = dayAfter(date, INTERVALS[1]);
+  } else if (s.due <= date) {
+    box = Math.min(s.box + 1, INTERVALS.length - 1);
+    due = dayAfter(date, INTERVALS[box]);
+  } else {
+    box = s.box; // practising early does not move the date
+    due = s.due;
+  }
   history.items[question.key] = {
     ...e,
     right: (e.right || 0) + (correct ? 1 : 0),
     wrong: (e.wrong || 0) + (correct ? 0 : 1),
     lastCorrect: Boolean(correct),
     streak: correct ? (e.streak || 0) + 1 : 0,
+    box,
+    due,
   };
-  saveHistory(lessonId, history);
+  saveHistory(target, history);
+}
+// For the lesson page: how much of this lesson is known, and what is due.
+export function lessonProgress(lesson, date = today()) {
+  const history = loadHistory(lesson.id);
+  const keys = [
+    ...questionBank(lesson).map((q) => "g:" + q.question),
+    ...lesson.vocab.map((w) => "v:" + w.word),
+  ];
+  const out = { total: keys.length, mastered: 0, learning: 0, fresh: 0, due: 0 };
+  for (const key of keys) {
+    const s = stateOf(history.items[key], date);
+    if (s.fresh) out.fresh++;
+    else {
+      if (s.box >= MASTERED_BOX) out.mastered++;
+      else out.learning++;
+      if (s.due <= date) out.due++;
+    }
+  }
+  return out;
 }
 
 // ---- Choosing questions ----------------------------------------------------
-// 0 = missed last time, 1 = new, 2+ = answered correctly (more correct in a
-// row means it comes back later).
-function rank(entry) {
-  if (!entry || (!entry.right && !entry.wrong)) return 1;
-  if (entry.lastCorrect === false) return 0;
-  return 2 + Math.min(entry.streak || 1, 4);
-}
-function pickItems(items, history, count) {
+// Order: due for review (most overdue first), then new, then not due yet
+// (soonest first). Questions from the previous round only come back last.
+function pickItems(items, history, count, date) {
   const last = new Set(history.last);
+  const info = (i) => stateOf(history.items[i.key], date);
   const order = (list) =>
-    shuffled(list).sort(
-      (a, b) =>
-        rank(history.items[a.key]) - rank(history.items[b.key]) ||
-        (history.items[a.key]?.lastRound || 0) -
-          (history.items[b.key]?.lastRound || 0),
-    );
-  // Questions from the previous round only come back if nothing else is left.
-  const ordered = order(items.filter((i) => !last.has(i.key)));
-  const missed = ordered.filter((i) => rank(history.items[i.key]) === 0);
+    shuffled(list).sort((a, b) => {
+      const x = info(a);
+      const y = info(b);
+      return (
+        (x.fresh ? 1 : 0) - (y.fresh ? 1 : 0) ||
+        (x.fresh ? 0 : x.due < y.due ? -1 : x.due > y.due ? 1 : x.box - y.box)
+      );
+    });
+  const rested = items.filter((i) => !last.has(i.key));
+  const due = order(rested.filter((i) => !info(i).fresh && info(i).due <= date));
+  const fresh = rested.filter((i) => info(i).fresh);
+  const later = order(rested.filter((i) => !info(i).fresh && info(i).due > date));
+  const quota = Math.ceil((count * 2) / 3); // at most 2 of 3 are reviews
   const picked = [
-    ...missed.slice(0, 2), // up to 2 of every 3 are revisits of missed ones
-    ...ordered.filter((i) => rank(history.items[i.key]) !== 0),
-    ...missed.slice(2),
+    ...due.slice(0, quota),
+    ...shuffled(fresh),
+    ...due.slice(quota),
+    ...later,
     ...order(items.filter((i) => last.has(i.key))),
   ];
   return picked.slice(0, count);
@@ -202,9 +258,46 @@ function vocabQuestion(word, lesson, format) {
     explanation: word.example,
   };
 }
+// One question from an earlier lesson that is due for review today.
+function olderReview(lesson, history, date) {
+  const store = readStore();
+  const found = [];
+  for (const other of lessons) {
+    if (other.id === lesson.id || other.track !== lesson.track) continue;
+    const items = store[other.id]?.items;
+    if (!items) continue;
+    for (const [key, entry] of Object.entries(items)) {
+      const s = stateOf(entry, date);
+      if (s.fresh || s.due > date || history.mixedLast.includes(key)) continue;
+      found.push({ other, key, entry, due: s.due });
+    }
+  }
+  for (const c of shuffled(found).sort((a, b) => (a.due < b.due ? -1 : 1))) {
+    const text = c.key.slice(2);
+    if (c.key.startsWith("g:")) {
+      const q = questionBank(c.other).find((x) => x.question === text);
+      if (!q) continue;
+      return {
+        ...q,
+        key: c.key,
+        kind: "Grammar",
+        lessonId: c.other.id,
+        options: shuffled(q.options),
+      };
+    }
+    const word = c.other.vocab.find((w) => w.word === text);
+    if (!word) continue;
+    return {
+      ...vocabQuestion(word, c.other, (c.entry.shown || 0) % 2),
+      lessonId: c.other.id,
+    };
+  }
+  return null;
+}
 // Pass `history` to control it yourself (tests). Without it, the quiz reads
-// this browser's saved results and records what it shows.
-export function buildQuiz(lesson, history) {
+// this browser's saved results, mixes in one review question from an earlier
+// lesson when one is due, and records what it shows.
+export function buildQuiz(lesson, history, date = today()) {
   const remember = history === undefined;
   if (remember) history = loadHistory(lesson.id);
   const grammarItems = questionBank(lesson).map((q) => ({
@@ -212,24 +305,28 @@ export function buildQuiz(lesson, history) {
     key: "g:" + q.question,
     kind: "Grammar",
   }));
-  const grammar = pickItems(grammarItems, history, GRAMMAR_PER_QUIZ).map(
+  const grammar = pickItems(grammarItems, history, GRAMMAR_PER_QUIZ, date).map(
     (q) => ({ ...q, options: shuffled(q.options) }),
   );
+  const older = remember && grammar.length ? olderReview(lesson, history, date) : null;
   const wordItems = lesson.vocab.map((w) => ({ ...w, key: "v:" + w.word }));
-  const wordCount = grammar.length ? 6 - grammar.length : wordItems.length;
-  const vocab = pickItems(wordItems, history, wordCount).map((w) =>
+  const wordCount = grammar.length
+    ? 6 - grammar.length - (older ? 1 : 0)
+    : wordItems.length;
+  const vocab = pickItems(wordItems, history, wordCount, date).map((w) =>
     // alternate the question style each time a word comes back
     vocabQuestion(w, lesson, (history.items[w.key]?.shown || 0) % 2),
   );
-  const quiz = shuffled([...grammar, ...vocab]);
+  const quiz = shuffled([...grammar, ...vocab, ...(older ? [older] : [])]);
   if (remember) {
     const round = history.round + 1;
-    for (const q of quiz) {
+    for (const q of quiz.filter((x) => !x.lessonId)) {
       const e = history.items[q.key] || {};
       history.items[q.key] = { ...e, shown: (e.shown || 0) + 1, lastRound: round };
     }
     history.round = round;
-    history.last = quiz.map((q) => q.key);
+    history.last = quiz.filter((q) => !q.lessonId).map((q) => q.key);
+    history.mixedLast = older ? [older.key] : [];
     saveHistory(lesson.id, history);
   }
   return quiz;
