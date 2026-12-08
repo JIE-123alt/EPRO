@@ -19,6 +19,7 @@ import { lessons } from "./curriculum";
 import {
   activeStreak,
   buildQuiz,
+  recordAnswer,
   completeLesson,
   dayAfter,
   id,
@@ -343,6 +344,7 @@ export function Lesson({ lesson, change, record }) {
                 onClick={() => {
                   if (answer !== null) return;
                   setAnswer(opt);
+                  recordAnswer(lesson.id, q, opt === q.answer);
                   if (opt === q.answer) setScore((s) => s + 1);
                 }}
               >
