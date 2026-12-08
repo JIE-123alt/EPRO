@@ -92,71 +92,147 @@ export function shuffled(items) {
   return copy;
 }
 const GRAMMAR_PER_QUIZ = 3;
+const STORE_KEY = "cxe-practice-v1";
 export function questionBank(lesson) {
   return [...(lesson.questions || []), ...(extraQuestions[lesson.id] || [])];
 }
-// Pass `seen` to control the history yourself (tests). Without it, the quiz
-// uses and updates this browser's saved history for the lesson.
-export function buildQuiz(lesson, seen) {
-  const remember = seen === undefined;
-  if (remember) seen = loadSeen(lesson.id);
-  const words = shuffled(lesson.vocab);
-  const bank = questionBank(lesson);
-  // Unseen questions first, then fill from already-seen ones if needed.
-  const unseen = shuffled(bank.filter((q) => !seen.includes(q.question)));
-  const used = shuffled(bank.filter((q) => seen.includes(q.question)));
-  const grammar = shuffled(
-    [...unseen, ...used].slice(0, GRAMMAR_PER_QUIZ),
-  ).map((q) => ({
+
+// ---- Practice history (saved in this browser, per lesson) -----------------
+// lesson history = { round, last: [keys shown last round], items: { key: {
+//   shown, lastRound, right, wrong, lastCorrect, streak } } }
+function readStore() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  } catch {
+    return {};
+  }
+}
+function writeStore(store) {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(store));
+  } catch {
+    /* storage unavailable: practice still works, just without memory */
+  }
+}
+export function loadHistory(lessonId) {
+  const h = readStore()[lessonId];
+  return {
+    round: Number(h?.round) || 0,
+    last: Array.isArray(h?.last) ? h.last : [],
+    items: h?.items && typeof h.items === "object" ? h.items : {},
+  };
+}
+function saveHistory(lessonId, history) {
+  const store = readStore();
+  store[lessonId] = history;
+  writeStore(store);
+}
+export function resetPractice(lessonId) {
+  const store = readStore();
+  delete store[lessonId];
+  writeStore(store);
+}
+// Call this each time the learner answers a question.
+export function recordAnswer(lessonId, question, correct) {
+  if (!question?.key) return;
+  const history = loadHistory(lessonId);
+  const e = history.items[question.key] || {};
+  history.items[question.key] = {
+    ...e,
+    right: (e.right || 0) + (correct ? 1 : 0),
+    wrong: (e.wrong || 0) + (correct ? 0 : 1),
+    lastCorrect: Boolean(correct),
+    streak: correct ? (e.streak || 0) + 1 : 0,
+  };
+  saveHistory(lessonId, history);
+}
+
+// ---- Choosing questions ----------------------------------------------------
+// 0 = missed last time, 1 = new, 2+ = answered correctly (more correct in a
+// row means it comes back later).
+function rank(entry) {
+  if (!entry || (!entry.right && !entry.wrong)) return 1;
+  if (entry.lastCorrect === false) return 0;
+  return 2 + Math.min(entry.streak || 1, 4);
+}
+function pickItems(items, history, count) {
+  const last = new Set(history.last);
+  const order = (list) =>
+    shuffled(list).sort(
+      (a, b) =>
+        rank(history.items[a.key]) - rank(history.items[b.key]) ||
+        (history.items[a.key]?.lastRound || 0) -
+          (history.items[b.key]?.lastRound || 0),
+    );
+  // Questions from the previous round only come back if nothing else is left.
+  const ordered = order(items.filter((i) => !last.has(i.key)));
+  const missed = ordered.filter((i) => rank(history.items[i.key]) === 0);
+  const picked = [
+    ...missed.slice(0, 2), // up to 2 of every 3 are revisits of missed ones
+    ...ordered.filter((i) => rank(history.items[i.key]) !== 0),
+    ...missed.slice(2),
+    ...order(items.filter((i) => last.has(i.key))),
+  ];
+  return picked.slice(0, count);
+}
+function vocabQuestion(word, lesson, format) {
+  const others = shuffled(
+    [...lesson.vocab, ...lessons[0].vocab].filter((w) => w.word !== word.word),
+  );
+  const base = { key: "v:" + word.word, kind: "Vocabulary" };
+  if (format === 1) {
+    const meanings = [...new Set(others.map((w) => w.en))].filter(
+      (m) => m !== word.en,
+    );
+    return {
+      ...base,
+      question: "What does “" + word.word + "” mean?",
+      answer: word.en,
+      options: shuffled([word.en, ...meanings.slice(0, 3)]),
+      explanation: word.example,
+    };
+  }
+  const names = [...new Set(others.map((w) => w.word))];
+  return {
+    ...base,
+    question: "Which word means “" + word.en + "”?",
+    answer: word.word,
+    options: shuffled([word.word, ...names.slice(0, 3)]),
+    explanation: word.example,
+  };
+}
+// Pass `history` to control it yourself (tests). Without it, the quiz reads
+// this browser's saved results and records what it shows.
+export function buildQuiz(lesson, history) {
+  const remember = history === undefined;
+  if (remember) history = loadHistory(lesson.id);
+  const grammarItems = questionBank(lesson).map((q) => ({
     ...q,
-    options: shuffled(q.options),
+    key: "g:" + q.question,
     kind: "Grammar",
   }));
-  const pool = [
-    ...new Set([
-      ...words.map((w) => w.word),
-      ...lessons[0].vocab.map((w) => w.word),
-    ]),
-  ];
-  const vocab = (
-    grammar.length ? words.slice(0, 6 - grammar.length) : words
-  ).map((w) => ({
-    question: "Which word means “" + w.en + "”?",
-    kind: "Vocabulary",
-    answer: w.word,
-    options: shuffled([
-      w.word,
-      ...shuffled(pool.filter((word) => word !== w.word)).slice(0, 3),
-    ]),
-    explanation: w.example,
-  }));
-  const quiz = [...grammar, ...vocab];
-  if (remember) saveSeen(lesson.id, nextSeen(lesson, seen, quiz));
+  const grammar = pickItems(grammarItems, history, GRAMMAR_PER_QUIZ).map(
+    (q) => ({ ...q, options: shuffled(q.options) }),
+  );
+  const wordItems = lesson.vocab.map((w) => ({ ...w, key: "v:" + w.word }));
+  const wordCount = grammar.length ? 6 - grammar.length : wordItems.length;
+  const vocab = pickItems(wordItems, history, wordCount).map((w) =>
+    // alternate the question style each time a word comes back
+    vocabQuestion(w, lesson, (history.items[w.key]?.shown || 0) % 2),
+  );
+  const quiz = shuffled([...grammar, ...vocab]);
+  if (remember) {
+    const round = history.round + 1;
+    for (const q of quiz) {
+      const e = history.items[q.key] || {};
+      history.items[q.key] = { ...e, shown: (e.shown || 0) + 1, lastRound: round };
+    }
+    history.round = round;
+    history.last = quiz.map((q) => q.key);
+    saveHistory(lesson.id, history);
+  }
   return quiz;
-}
-// Remember which questions were shown; reset once the whole bank is used.
-export function nextSeen(lesson, seen = [], quiz = []) {
-  const shown = quiz.filter((q) => q.kind === "Grammar").map((q) => q.question);
-  const merged = [...new Set([...seen, ...shown])];
-  const all = questionBank(lesson).map((q) => q.question);
-  return all.every((q) => merged.includes(q)) ? [] : merged;
-}
-// The seen list lives in this browser only; losing it just repeats questions.
-const seenKey = (lessonId) => "cxe-seen-" + lessonId;
-export function loadSeen(lessonId) {
-  try {
-    const list = JSON.parse(localStorage.getItem(seenKey(lessonId)) || "[]");
-    return Array.isArray(list) ? list : [];
-  } catch {
-    return [];
-  }
-}
-export function saveSeen(lessonId, list) {
-  try {
-    localStorage.setItem(seenKey(lessonId), JSON.stringify(list));
-  } catch {
-    /* storage unavailable: practice still works */
-  }
 }
 export function completeLesson(data, lesson, score, total, entry) {
   const prev = data.completedLessons[lesson.id];
