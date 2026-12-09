@@ -31,24 +31,38 @@ import {
 } from "./studio";
 import { requestWritingHelp } from "./supabaseClient";
 
-export function LessonRow({ lesson, complete, index }) {
+export function LessonRow({ lesson, index }) {
+  const p = lessonProgress(lesson);
+  const started = p.fresh < p.total;
+  const allMastered = p.total > 0 && p.mastered === p.total;
+  const strong = p.total > 0 && p.mastered / p.total >= 0.8;
+  let tag = lesson.level || "Custom";
+  let tagClass = lesson.level || "custom";
+  if (allMastered) {
+    tag = "Mastered";
+    tagClass = "mastered";
+  } else if (started && p.due > 0) {
+    tag = p.due + " due";
+    tagClass = "due";
+  } else if (started) {
+    tag = Math.round((p.mastered / p.total) * 100) + "% mastered";
+    tagClass = "learning";
+  }
   return (
     <a href={"#/grammar/" + lesson.id} className="lesson-row">
       <span
         className={
           "lesson-icon " +
-          (complete ? "sage" : ["rose", "lavender", "peach"][index % 3])
+          (strong ? "sage" : ["rose", "lavender", "peach"][index % 3])
         }
       >
-        {complete ? <Check /> : <BookOpen />}
+        {strong ? <Check /> : <BookOpen />}
       </span>
       <span className="row-main">
         <b>{lesson.title}</b>
         <small>{lesson.grammarTopic || "Vocabulary practice"}</small>
       </span>
-      <span className={"level " + (lesson.level || "custom")}>
-        {complete ? "Completed" : lesson.level || "Custom"}
-      </span>
+      <span className={"level " + tagClass}>{tag}</span>
       <ChevronRight className="row-arrow" />
     </a>
   );
@@ -247,11 +261,13 @@ export function Lesson({ lesson, change, record }) {
   const [answer, setAnswer] = useState(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [missed, setMissed] = useState([]);
   function start() {
     setQuiz(buildQuiz(lesson));
     setIndex(0);
     setAnswer(null);
     setScore(0);
+    setMissed([]);
     setFinished(false);
   }
   function advance() {
@@ -304,11 +320,28 @@ export function Lesson({ lesson, change, record }) {
           <span className="icon-tile amber">
             <Trophy />
           </span>
-          <h2>Lesson complete</h2>
+          <h2>Round complete</h2>
           <strong>
             {score} / {quiz.length}
           </strong>
-          <p>Your score is recorded. Your vocabulary is in the review deck.</p>
+          <p>
+            {missed.length
+              ? missed.length + " to review. They are due again today."
+              : "Perfect round. Your next review is due tomorrow."}
+          </p>
+          {missed.length > 0 && (
+            <ul className="missed-list">
+              {missed.map((m) => (
+                <li key={m.question}>
+                  <span>{m.question}</span>
+                  <b>{m.answer}</b>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="meta">
+            Your score is saved and your vocabulary is in the review deck.
+          </p>
           <div className="actions">
             <a className="btn" href="#/grammar">
               Back to lessons <ArrowRight />
@@ -321,7 +354,9 @@ export function Lesson({ lesson, change, record }) {
       ) : quiz ? (
         <div className="panel quiz">
           <div className="section-head">
-            <span className="kicker">{q.kind} practice</span>
+            <span className="kicker">
+              {q.from ? "Review · " + q.from : q.kind + " practice"}
+            </span>
             <span className="meta">
               Question {index + 1} of {quiz.length}
             </span>
@@ -348,6 +383,11 @@ export function Lesson({ lesson, change, record }) {
                   setAnswer(opt);
                   recordAnswer(lesson.id, q, opt === q.answer);
                   if (opt === q.answer) setScore((s) => s + 1);
+                  else
+                    setMissed((m) => [
+                      ...m,
+                      { question: q.question, answer: q.answer },
+                    ]);
                 }}
               >
                 <span>{String.fromCharCode(65 + i)}</span>
@@ -413,13 +453,39 @@ export function Lesson({ lesson, change, record }) {
                 </p>
               )}
               {progress.total > 0 && (
-                <>
-                  <progress value={progress.mastered} max={progress.total} />
-                  <p className="meta">
-                    Mastered {progress.mastered} of {progress.total} ·{" "}
-                    {progress.due} due today
+                <div className="mastery">
+                  <div
+                    className="mastery-bar"
+                    role="img"
+                    aria-label={
+                      progress.mastered +
+                      " mastered, " +
+                      progress.learning +
+                      " learning, " +
+                      progress.fresh +
+                      " new"
+                    }
+                  >
+                    <i
+                      className="done"
+                      style={{ width: (progress.mastered / progress.total) * 100 + "%" }}
+                    />
+                    <i
+                      className="learn"
+                      style={{ width: (progress.learning / progress.total) * 100 + "%" }}
+                    />
+                  </div>
+                  <p className="mastery-text">
+                    <b>{progress.mastered}</b> mastered ·{" "}
+                    <b>{progress.learning}</b> learning · <b>{progress.fresh}</b>{" "}
+                    new
                   </p>
-                </>
+                  {progress.due > 0 && (
+                    <span className="due-pill">
+                      {progress.due} due for review today
+                    </span>
+                  )}
+                </div>
               )}
               <p>
                 Answer {lesson.isCustom ? lesson.vocab.length : 6} questions and

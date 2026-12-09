@@ -1107,6 +1107,98 @@ details p {
   color: var(--muted);
   margin: 0 0 16px;
 }
+.lesson-practice .meta {
+  margin: 0 0 18px;
+}
+.mastery {
+  margin: 4px 0 22px;
+}
+.mastery-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #efe8e8;
+}
+.mastery-bar i {
+  display: block;
+  height: 100%;
+  transition: width 0.3s ease;
+}
+.mastery-bar .done {
+  background: #8a4a67;
+}
+.mastery-bar .learn {
+  background: #dcb8c8;
+}
+.lesson-practice .mastery-text {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.mastery-text b {
+  color: #3b2a33;
+  font-weight: 650;
+}
+.due-pill {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #f7ebd9;
+  color: #7a5a2c;
+  font-size: 13px;
+  font-weight: 600;
+}
+.level.due {
+  background: #f7ebd9;
+  color: #7a5a2c;
+}
+.level.learning {
+  background: #f1e6ec;
+  color: #8a4a67;
+}
+.level.mastered {
+  background: #eaf0e7;
+  color: #547155;
+}
+.level.due,
+.level.learning,
+.level.mastered {
+  text-transform: none;
+}
+.quiz .section-head {
+  gap: 12px;
+  align-items: flex-start;
+}
+.quiz .section-head .meta {
+  white-space: nowrap;
+}
+.missed-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  width: 100%;
+  max-width: 520px;
+  text-align: left;
+  display: grid;
+  gap: 8px;
+}
+.missed-list li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fffafa;
+}
+.missed-list span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.missed-list b {
+  color: var(--berry);
+}
 .word-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

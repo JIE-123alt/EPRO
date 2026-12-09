@@ -282,6 +282,7 @@ function olderReview(lesson, history, date) {
         key: c.key,
         kind: "Grammar",
         lessonId: c.other.id,
+        from: c.other.grammarTopic || c.other.title,
         options: shuffled(q.options),
       };
     }
@@ -290,6 +291,7 @@ function olderReview(lesson, history, date) {
     return {
       ...vocabQuestion(word, c.other, (c.entry.shown || 0) % 2),
       lessonId: c.other.id,
+      from: c.other.grammarTopic || c.other.title,
     };
   }
   return null;

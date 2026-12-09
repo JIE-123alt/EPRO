@@ -51,7 +51,7 @@ test("existing work is retained and repeated practice updates the same lesson", 
   assert.equal(again.completedLessons["beg-1"].attempts, 2);
   assert.equal(again.completedLessons["beg-1"].bestScore, 5);
   assert.equal(again.streak.current, 2);
-  assert.equal(Object.keys(again.srs).length, 5);
+  assert.equal(Object.keys(again.srs).length, lessons[0].vocab.length);
   assert.deepEqual(again.notices, old.notices);
   assert.equal(again.xp, 150);
   assert.equal(dayAfter("2026-12-31", 1), "2027-01-01");
