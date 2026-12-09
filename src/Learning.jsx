@@ -19,6 +19,7 @@ import { lessons } from "./curriculum";
 import {
   activeStreak,
   buildQuiz,
+  lessonProgress,
   recordAnswer,
   completeLesson,
   dayAfter,
@@ -278,6 +279,7 @@ export function Lesson({ lesson, change, record }) {
     setFinished(true);
   }
   const q = quiz?.[index];
+  const progress = lessonProgress(lesson);
   return (
     <>
       <a href="#/grammar" className="back">
@@ -409,6 +411,15 @@ export function Lesson({ lesson, change, record }) {
                   {record.attempts || 1}{" "}
                   {(record.attempts || 1) === 1 ? "attempt" : "attempts"}
                 </p>
+              )}
+              {progress.total > 0 && (
+                <>
+                  <progress value={progress.mastered} max={progress.total} />
+                  <p className="meta">
+                    Mastered {progress.mastered} of {progress.total} ·{" "}
+                    {progress.due} due today
+                  </p>
+                </>
               )}
               <p>
                 Answer {lesson.isCustom ? lesson.vocab.length : 6} questions and
