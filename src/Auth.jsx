@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { ArrowRight, Cloud, HardDrive, LogOut } from "lucide-react";
 import { localRegistration, supabase } from "./supabaseClient";
-import { defaultData } from "./studio";
+import { defaultData, resetAllPractice } from "./studio";
 
 export default function Auth({
   session,
@@ -106,6 +106,7 @@ export default function Auth({
                 )
               ) {
                 change(() => ({ ...defaultData }));
+                resetAllPractice();
                 toast("Workspace reset.");
               }
             }}

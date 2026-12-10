@@ -2083,3 +2083,9 @@ details p {
     background: var(--sky);
   }
 }
+/* Small phones: the breadcrumb needs the header width. */
+@media (max-width: 480px) {
+  .header-date {
+    display: none;
+  }
+}

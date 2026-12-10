@@ -66,7 +66,7 @@ In local development the two public settings can go in an ignored `.env.local` f
 
 ## Optional AI assistance
 
-The web edition includes the Vercel function `api/claude.js` for signed-in users. It can refine a draft or generate vocabulary for a custom topic. The server verifies the Supabase session and sends the selected draft or topic to Anthropic. Store `ANTHROPIC_API_KEY` in server-side environment settings. The optional `ANTHROPIC_MODEL` setting selects a different Messages API model. The default is `claude-sonnet-4-6`.
+The web edition includes the Vercel function `api/claude.js` for signed-in users. It can refine a draft or generate vocabulary for a custom topic. The server verifies the Supabase session and sends the selected draft or topic to Anthropic. Store `ANTHROPIC_API_KEY` in server-side environment settings. The optional `ANTHROPIC_MODEL` setting selects a different Messages API model. The default is `claude-sonnet-5-5`.
 
 For a hosted installation, import the repository into Vercel with the Vite preset, set the two public Supabase variables and add the server-side key if AI is needed. Vercel serves the frontend and the API function. For local function development use `vercel dev --local` with the same settings. The static edition supports all guided lessons and announcement templates.
 
