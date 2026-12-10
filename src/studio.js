@@ -138,6 +138,13 @@ export function resetPractice(lessonId) {
   delete store[lessonId];
   writeStore(store);
 }
+export function resetAllPractice() {
+  try {
+    localStorage.removeItem(STORE_KEY);
+  } catch {
+    /* storage unavailable: nothing to clear */
+  }
+}
 // What we know about one question. Older saved records (no box/due) count as
 // answered and due today.
 function stateOf(entry, date) {

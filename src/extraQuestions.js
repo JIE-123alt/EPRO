@@ -237,7 +237,7 @@ export const extraQuestions = {
     {
       question: "We would appreciate it if you ___ the form today.",
       answer: "could return",
-      options: ["could return", "return", "returned"],
+      options: ["could return", "will return", "returning"],
       explanation: "“We would appreciate it if you could…” is a polite request pattern.",
     },
   ],
@@ -673,7 +673,7 @@ export const extraQuestions = {
       explanation: "“Otherwise” introduces the consequence if something is not done.",
     },
     {
-      question: "___ the studio is closed on Monday, classes will continue on Tuesday.",
+      question: "___ the studio is closed on Monday, the office will still reply to emails.",
       answer: "Although",
       options: ["Although", "Because", "So"],
       explanation: "“Although” introduces a contrast with a full clause.",
@@ -881,7 +881,7 @@ export const extraQuestions = {
       explanation: "Adjectives ending in -y change to -ier.",
     },
     {
-      question: "Winter in Malaysia is ___ than winter in Japan.",
+      question: "In December, Kuala Lumpur is ___ than Tokyo.",
       answer: "warmer",
       options: ["warmer", "more warm", "warmest", "most warm"],
       explanation: "“Warm” is short, so the comparative is “warmer”.",
