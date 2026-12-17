@@ -1723,6 +1723,39 @@ details p {
   width: 14px;
   height: 14px;
 }
+.fee-calc {
+  border: 1px solid var(--sky-line);
+  background: var(--sky-wash);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.fee-calc h3 {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 640;
+  color: var(--sky-ink);
+  margin-bottom: 6px;
+}
+.fee-calc dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+}
+.fee-calc dd {
+  font-variant-numeric: tabular-nums;
+}
+.fee-calc .total {
+  border-top: 1px solid var(--sky-line);
+  margin-top: 4px;
+  padding-top: 7px;
+  font-weight: 700;
+}
+.fee-calc p {
+  color: var(--muted);
+}
 .writing-checks summary {
   cursor: pointer;
 }

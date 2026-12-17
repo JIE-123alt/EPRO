@@ -16,6 +16,10 @@ import {
   audiences,
   templates,
   composeNotice,
+  extraLessonCharge,
+  fieldShown,
+  fieldValues,
+  formatRM,
   writingChecks,
 } from "./noticeTemplates";
 import { copyText, formatDay, id, today } from "./studio";
@@ -196,6 +200,16 @@ export default function Announcements({
     setFields(fn);
     markDetails();
   }
+  const values = fieldValues(template, fields);
+  let charge = null,
+    chargeError = "";
+  if (type === "extra") {
+    try {
+      charge = extraLessonCharge(values);
+    } catch (e) {
+      chargeError = e.message;
+    }
+  }
   const checks = draft ? writingChecks(draft.body) : [];
   const originalPhrases =
     data.notices.find((n) => n.id === recordId)?.keyPhrases || [];
@@ -325,11 +339,25 @@ export default function Announcements({
                 ))}
               </select>
             </label>
-            {template.fields.map(
-              ([key, label, input, placeholder, optional]) => (
+            {template.fields
+              .filter((field) => fieldShown(field, values))
+              .map(([key, label, input, placeholder, optional, opts = {}]) => (
                 <label key={key}>
                   {label}
-                  {input === "textarea" ? (
+                  {input === "select" ? (
+                    <select
+                      value={values[key] || opts.choices[0][0]}
+                      onChange={(e) =>
+                        setDetails({ ...fields, [key]: e.target.value })
+                      }
+                    >
+                      {opts.choices.map(([value, text]) => (
+                        <option value={value} key={value}>
+                          {text}
+                        </option>
+                      ))}
+                    </select>
+                  ) : input === "textarea" ? (
                     <textarea
                       required={!optional}
                       rows={4}
@@ -346,16 +374,54 @@ export default function Announcements({
                       required={!optional}
                       placeholder={placeholder}
                       maxLength={150}
-                      min={input === "number" ? "0.01" : undefined}
-                      step={input === "number" ? "0.01" : undefined}
-                      value={fields[key] || ""}
+                      min={input === "number" ? opts.min || "0.01" : undefined}
+                      max={opts.max}
+                      step={
+                        input === "number" ? opts.step || "0.01" : undefined
+                      }
+                      value={fields[key] ?? template.defaults?.[key] ?? ""}
                       onChange={(e) =>
                         setDetails({ ...fields, [key]: e.target.value })
                       }
                     />
                   )}
                 </label>
-              ),
+              ))}
+            {type === "extra" && (
+              <div className="fee-calc" aria-live="polite">
+                <h3>Extra lesson calculator</h3>
+                {charge ? (
+                  <dl>
+                    <div>
+                      <dt>Monthly tuition fee</dt>
+                      <dd>{formatRM(charge.monthlySen)}</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        ÷ {charge.weeks} {charge.weeks === 1 ? "week" : "weeks"}
+                      </dt>
+                      <dd>{formatRM(charge.weeklySen)}</dd>
+                    </div>
+                    <div>
+                      <dt>Less {charge.discount}%</dt>
+                      <dd>−{formatRM(charge.discountSen)}</dd>
+                    </div>
+                    <div>
+                      <dt>Per extra lesson</dt>
+                      <dd>{formatRM(charge.rateSen)}</dd>
+                    </div>
+                    <div className="total">
+                      <dt>
+                        Total for {charge.lessons} extra{" "}
+                        {charge.lessons === 1 ? "lesson" : "lessons"}
+                      </dt>
+                      <dd>{formatRM(charge.totalSen)}</dd>
+                    </div>
+                  </dl>
+                ) : (
+                  <p>{chargeError}</p>
+                )}
+              </div>
             )}
             <button className="btn" disabled={busy}>
               <PencilLine /> {draft ? "Regenerate draft" : "Generate draft"}
