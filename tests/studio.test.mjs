@@ -9,7 +9,11 @@ import {
   normalise,
   recordDay,
 } from "../src/studio.js";
-import { composeNotice, writingChecks } from "../src/noticeTemplates.js";
+import {
+  composeNotice,
+  extraLessonCharge,
+  writingChecks,
+} from "../src/noticeTemplates.js";
 import handler from "../api/claude.js";
 
 test("the personal greeting follows the time in Malaysia", () => {
@@ -108,6 +112,86 @@ test("fees preserve sen and omit the amount when it is unknown", () => {
   assert.throws(() =>
     composeNotice("fees", "Parents and guardians", { ...fields, amount: "-1" }),
   );
+});
+
+test("extra lessons cost the monthly fee over the weeks, less the discount", () => {
+  const four = extraLessonCharge({
+    monthly: 150,
+    weeks: 4,
+    discount: 5,
+    lessons: 1,
+  });
+  assert.equal(four.weeklySen, 3750);
+  assert.equal(four.rateSen, 3563); // RM35.625 rounds to RM35.63
+  const three = extraLessonCharge({
+    monthly: "150",
+    weeks: "3",
+    discount: "5",
+    lessons: "2",
+  });
+  assert.equal(three.rateSen, 4750);
+  assert.equal(three.totalSen, 9500);
+  for (const bad of [
+    { monthly: 0, weeks: 4, discount: 5, lessons: 1 },
+    { monthly: 150, weeks: 0, discount: 5, lessons: 1 },
+    { monthly: 150, weeks: 3.5, discount: 5, lessons: 1 },
+    { monthly: 150, weeks: 4, discount: 100, lessons: 1 },
+    { monthly: 150, weeks: 4, discount: 5, lessons: 0 },
+  ])
+    assert.throws(() => extraLessonCharge(bad));
+});
+
+test("extra lesson notices state the rate, the discount and the total", () => {
+  const pub = composeNotice("extra", "Parents and guardians", {
+    group: "Grade 2 Ballet",
+    date: "2026-11-30",
+    lessons: "2",
+  });
+  assert.equal(pub.title, "Extra lesson charges for Grade 2 Ballet");
+  for (const fact of [
+    "RM35.63 per lesson",
+    "RM150.00",
+    "4 weekly lessons",
+    "5%",
+    "RM71.26",
+    "30 November 2026",
+  ])
+    assert.ok(pub.body.includes(fact), fact);
+  assert.ok(pub.body.startsWith("Dear parents and guardians,"));
+  const priv = composeNotice("extra", "Parents and guardians", {
+    scope: "private",
+    student: "Aisyah",
+    group: "Grade 2 Ballet",
+    date: "2026-11-30",
+    weeks: "3",
+  });
+  assert.equal(priv.title, "Extra lesson charges for Aisyah");
+  assert.ok(priv.body.startsWith("Dear parent or guardian of Aisyah,"));
+  assert.ok(priv.body.includes("personal tuition"));
+  assert.ok(priv.body.includes("RM47.50"));
+  assert.throws(
+    () =>
+      composeNotice("extra", "Dancers", {
+        scope: "private",
+        group: "Term 3",
+        date: "2026-11-30",
+      }),
+    /Student name/,
+  );
+});
+
+test("tuition fee reminders can go to a class or to one private student", () => {
+  const fields = { group: "Term 3", date: "2026-11-30", amount: "150" };
+  const pub = composeNotice("fees", "Parents and guardians", fields);
+  assert.equal(pub.title, "Tuition fee reminder for Term 3");
+  const priv = composeNotice("fees", "Dancers", {
+    ...fields,
+    scope: "private",
+    student: "Aisyah",
+  });
+  assert.equal(priv.title, "Personal tuition fee reminder for Aisyah");
+  assert.ok(priv.body.startsWith("Dear Aisyah,"));
+  assert.ok(priv.body.includes("personal tuition fee of RM150.00"));
 });
 
 test("rehearsals and general notices use the supplied details", () => {
