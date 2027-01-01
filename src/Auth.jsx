@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ArrowRight, Cloud, HardDrive, LogOut } from "lucide-react";
 import { localRegistration, supabase } from "./supabaseClient";
 import { defaultData, resetAllPractice } from "./studio";
+import Backup from "./Backup";
 
 const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 export default function Auth({
@@ -69,7 +70,7 @@ export default function Auth({
           <p>Manage your studio drafts, name lists and learning progress.</p>
         </div>
       </div>
-      <div className="lesson-grid">
+      <div className="lesson-grid workspace-grid">
         <div className="panel form-panel">
           <span className="icon-tile rose">
             {session ? <Cloud /> : <HardDrive />}
@@ -115,6 +116,7 @@ export default function Auth({
             Reset this workspace
           </button>
         </div>
+        <Backup data={data} change={change} status={status} toast={toast} />
         {!session && (
           <section className="panel form-panel">
             <h2>Account sync</h2>

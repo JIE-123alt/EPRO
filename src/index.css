@@ -1985,6 +1985,40 @@ details p {
     gap: 4px;
   }
 }
+@media (min-width: 681px) {
+  /* Backup sits beside the workspace and account panels, which stack. */
+  .workspace-grid {
+    grid-template-rows: auto 1fr;
+  }
+  .workspace-grid .backup {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+.restore-check {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+  border: 1px solid #ead8bd;
+  border-radius: 9px;
+  padding: 14px;
+  background: #fdf7ee;
+  font-size: 13px;
+}
+.restore-check h3 {
+  font-size: 17px;
+  outline: none;
+}
+.restore-check h3,
+.restore-check .actions {
+  grid-column: 1 / -1;
+}
+.restore-check ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  color: var(--muted);
+}
 .writing-checks summary {
   cursor: pointer;
 }
