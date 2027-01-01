@@ -223,11 +223,19 @@ export function composeNotice(type, audience, values) {
       throw new Error(
         "The resumption date must be after the first day of closure.",
       );
-    title = "Studio closure for " + f.occasion;
+    // A term break is taken, not observed like a holiday.
+    const isBreak = /\bbreak\b/i.test(f.occasion);
+    const occasion = isBreak
+      ? "the " +
+        f.occasion.replace(/^the\s+/i, "").replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())
+      : f.occasion;
+    title = "Studio closure for " + occasion;
     message =
-      "In observance of " +
-      f.occasion +
-      ", the studio will be closed from " +
+      (isBreak
+        ? "The studio will be closed for " + occasion + " from "
+        : "In observance of " +
+          occasion +
+          ", the studio will be closed from ") +
       date +
       ". Classes will resume on " +
       formatDay(f.resume) +

@@ -29,6 +29,7 @@ import useWorkspace from "./useWorkspace";
 import Auth from "./Auth";
 import Announcements from "./Announcements";
 import PhotoRoster from "./PhotoRoster";
+import StudioCalendar, { ComingUp } from "./StudioCalendar";
 import { Grammar, Lesson, LessonRow, Review } from "./Learning";
 import { Notebook, Phrasebook } from "./Library";
 import PhoneApp, { hasPhoneApp, PhoneShortcut, usePhoneApp } from "./PhoneApp";
@@ -39,6 +40,7 @@ const workspaceNav = [
   { path: "overview", label: "Overview", icon: LayoutDashboard },
   { path: "grammar", label: "Grammar studio", icon: BookOpen },
   { path: "announcements", label: "Announcement writer", icon: Feather },
+  { path: "calendar", label: "Studio calendar", icon: CalendarDays },
   { path: "rosters", label: "Photo to Excel", icon: ScanLine },
 ];
 const libraryNav = [
@@ -214,6 +216,7 @@ function Overview({ data, change, phone, now }) {
           </a>
         </div>
       </section>
+      <ComingUp data={data} />
       <section className="tool-section">
         <div className="section-head">
           <h2>Studio toolkit</h2>
@@ -408,7 +411,11 @@ function Workspace({ session, toast, phone }) {
             <b>{name}</b>
           </div>
           <div className="top-right">
-            <span className="header-date">
+            <a
+              className="header-date"
+              href="#/calendar"
+              title="Open the studio calendar"
+            >
               <CalendarDays />
               {formatDay(now, {
                 weekday: "short",
@@ -416,7 +423,7 @@ function Workspace({ session, toast, phone }) {
                 month: "short",
                 year: "numeric",
               })}
-            </span>
+            </a>
             <a
               href="#/account"
               className="avatar"
@@ -477,8 +484,16 @@ function Workspace({ session, toast, phone }) {
                     toast={toast}
                     onDirtyChange={setUnsavedAnnouncement}
                     newRequested={page === "announcements" && item === "new"}
+                    calendarRequest={
+                      page === "announcements" && item?.startsWith("calendar-")
+                        ? route
+                        : null
+                    }
                   />
                 </div>
+                {page === "calendar" && (
+                  <StudioCalendar data={data} change={change} toast={toast} />
+                )}
                 <div hidden={page !== "rosters"}>
                   <PhotoRoster
                     refresh={refresh}

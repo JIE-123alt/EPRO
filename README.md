@@ -12,17 +12,19 @@ You can do the one-time setup in Safari on your iPhone. The iPhone edition works
 3. In Safari, tap **Share → Add to Home Screen**. In the compact toolbar, **Share** is under **More**. Leave **Open as Web App** on if it appears, then tap **Add**.
 4. Open the new **CXE** icon while online and wait for **Ready for offline use**. The **iPhone app** section shows the download status and lets you retry an interrupted download.
 
-The app stores the grammar lessons, writing templates, artwork and photo reader for offline use. Try closing it, switching on flight mode and reopening the icon. Saved work belongs to that Home Screen app and address. Removing the app or clearing its website data can erase device records. Account sync and optional AI assistance use an internet connection.
+The app stores the grammar lessons, writing templates, artwork and photo reader for offline use. Try closing it, switching on flight mode and reopening the icon. Saved work belongs to that Home Screen app and address. Removing the app or clearing its website data can erase device records, so save a backup under **My workspace** first. Account sync and optional AI assistance use an internet connection.
 
 To update an existing iPhone installation, open its current icon while online, then close and reopen it after the update downloads. Keeping the same installation and production address preserves its device workspace.
 
 ## Use the app
 
 - **Grammar studio** includes nine ballet studio lessons across three levels and three everyday English lessons. Each lesson has a six-question practice activity. Studio lessons include Bahasa Melayu notes and studio examples. Completed lessons add words to vocabulary review.
-- **Announcement writer** creates formal drafts for class rescheduling, holiday closures, fees, rehearsals and general announcements. Enter the confirmed details, generate a draft, review its title and message, then save or copy it. Writing checks suggest targeted corrections without changing dates or fees.
+- **Studio calendar** holds the studio's 2027 closures, breaks and class-as-usual days alongside Penang public holidays. Add, edit or remove dates, mark a public holiday as closed or class as usual, and start a closure notice from any closure. Public holidays are included for 2027; check them against the state's official list.
+- **Announcement writer** creates formal drafts for class rescheduling, holiday closures, tuition fees, extra lesson charges, rehearsals and general announcements. Closure dates can be filled from the studio calendar, which also counts the month's lessons for the extra lesson calculator. Enter the confirmed details, generate a draft, review its title and message, then save or copy it. Writing checks suggest targeted corrections without changing dates or fees.
 - **Photo to Excel** reads printed rosters. Choose a picture, drop it on the page or tap **Take photo** on a phone. Use a clear, straight-on image with one name per line. The reader recognises Latin-script names and can pick up a class or group column. Check spelling and order against the photo, edit any row, and add or remove entries. **Add another photo** appends a second page. **Export Excel** downloads a numbered `.xlsx` workbook with an optional class or group column. **Save list** keeps the editable list in your workspace.
 - **Studio phrasebook** offers English and Bahasa Melayu expressions for parent enquiries, fees, replacement lessons, RAD examinations, competitions and office administration. Search, bookmark or copy a phrase.
 - **My notebook** stores learning notes and completed activities.
+- **My workspace** has **Save backup**, which writes drafts, name lists, notes, calendar changes and learning progress to one `.json` file, and **Restore backup**, which shows what the file holds before replacing the current workspace. On a phone, choose **Save to Files** in the share sheet. Restore on another device to copy your work there. Backup files can contain students' names, so keep them private.
 
 The writer prepares text for an administrator to review and share. Times in templates use Malaysian local time. Photos and raw recognised text are processed in the browser. A saved list contains its title, reviewed names and groups. You can type any spelling or script in the review table.
 

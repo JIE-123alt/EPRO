@@ -2,7 +2,9 @@ import React, { useState } from "react";
 import { ArrowRight, Cloud, HardDrive, LogOut } from "lucide-react";
 import { localRegistration, supabase } from "./supabaseClient";
 import { defaultData, resetAllPractice } from "./studio";
+import Backup from "./Backup";
 
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 export default function Auth({
   session,
   data,
@@ -68,7 +70,7 @@ export default function Auth({
           <p>Manage your studio drafts, name lists and learning progress.</p>
         </div>
       </div>
-      <div className="lesson-grid">
+      <div className="lesson-grid workspace-grid">
         <div className="panel form-panel">
           <span className="icon-tile rose">
             {session ? <Cloud /> : <HardDrive />}
@@ -82,8 +84,8 @@ export default function Auth({
               : "Your lessons, notes, drafts and name lists are saved in this browser. Anyone using this browser profile can open them."}
           </p>
           <p className="muted">
-            {Object.keys(data.completedLessons).length} lessons completed ·{" "}
-            {data.notices.length} saved drafts
+            {plural(Object.keys(data.completedLessons).length, "lesson")}{" "}
+            completed · {plural(data.notices.length, "saved draft")}
           </p>
           {session && (
             <button
@@ -100,7 +102,7 @@ export default function Auth({
             onClick={() => {
               if (
                 window.confirm(
-                  "Erase all lessons, saved phrases, notes, drafts and name lists in this " +
+                  "Erase all lessons, saved phrases, notes, drafts, name lists and calendar changes in this " +
                     (session ? "account" : "device") +
                     " workspace? This cannot be undone.",
                 )
@@ -114,6 +116,7 @@ export default function Auth({
             Reset this workspace
           </button>
         </div>
+        <Backup data={data} change={change} status={status} toast={toast} />
         {!session && (
           <section className="panel form-panel">
             <h2>Account sync</h2>

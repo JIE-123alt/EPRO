@@ -14,6 +14,8 @@ export const defaultData = {
   savedPhrases: [],
   rosters: [],
   track: "admin",
+  calendar: null, // null: use the built-in studio calendar
+  lastBackup: null, // date of the last backup file
 };
 export const id = () =>
   globalThis.crypto?.randomUUID?.() ||
@@ -65,6 +67,10 @@ export function normalise(raw) {
   }
   data.streak = { ...defaultData.streak, ...raw?.streak };
   data.track = data.track === "general" ? "general" : "admin";
+  data.calendar = Array.isArray(data.calendar)
+    ? data.calendar.filter((e) => e?.id && e.title && e.start && e.end)
+    : null;
+  if (typeof data.lastBackup !== "string") data.lastBackup = null;
   if (!Number.isFinite(data.xp)) data.xp = 0;
   return data;
 }
@@ -138,6 +144,9 @@ export function resetPractice(lessonId) {
   delete store[lessonId];
   writeStore(store);
 }
+// The whole practice history, for backups.
+export const readPractice = readStore;
+export const writePractice = writeStore;
 export function resetAllPractice() {
   try {
     localStorage.removeItem(STORE_KEY);

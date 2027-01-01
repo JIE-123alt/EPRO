@@ -22,6 +22,17 @@ import {
   formatRM,
   writingChecks,
 } from "./noticeTemplates";
+import {
+  closurePreset,
+  countClasses,
+  dayInfo,
+  formatMonth,
+  formatRange,
+  holidaysKnown,
+  shiftMonth,
+  studioEvents,
+  weekdays,
+} from "./calendar";
 import { copyText, formatDay, id, today } from "./studio";
 import { requestWritingHelp } from "./supabaseClient";
 
@@ -31,6 +42,7 @@ export default function Announcements({
   signedIn,
   toast,
   newRequested,
+  calendarRequest,
   onDirtyChange,
 }) {
   const [tab, setTab] = useState("compose");
@@ -43,6 +55,9 @@ export default function Announcements({
   const [detailsChanged, setDetailsChanged] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [countMonth, setCountMonth] = useState(() => today().slice(0, 7));
+  const [countDay, setCountDay] = useState("6");
+  const events = studioEvents(data);
   useEffect(() => {
     onDirtyChange(dirty);
   }, [dirty, onDirtyChange]);
@@ -76,6 +91,23 @@ export default function Announcements({
   useEffect(() => {
     if (newRequested) reset();
   }, [newRequested]);
+  // Opened from a studio calendar entry: start its closure notice.
+  useEffect(() => {
+    const entry =
+      calendarRequest &&
+      events.find((e) => "calendar-" + e.id === calendarRequest.item);
+    if (!entry || !mayDiscard()) return;
+    version.current++;
+    setBusy(false);
+    setDirty(false);
+    setDetailsChanged(false);
+    setDraft(null);
+    setRecordId(null);
+    setType("closure");
+    setFields(closurePreset(entry, events));
+    setError("");
+    setTab("compose");
+  }, [calendarRequest]);
   function generate(event) {
     event.preventDefault();
     if (
@@ -210,6 +242,29 @@ export default function Announcements({
       chargeError = e.message;
     }
   }
+  const closures = events.filter(
+    (e) => (e.kind === "closed" || e.kind === "break") && e.end >= today(),
+  );
+  // Warn when a class or rehearsal is moved onto a closure or public holiday.
+  let dateWarning = "";
+  if ((type === "reschedule" || type === "rehearsal") && fields.date) {
+    const info = dayInfo(events, fields.date);
+    if (info.closure)
+      dateWarning =
+        formatRange(fields.date) +
+        " is marked as no classes on your studio calendar (" +
+        info.closure.title +
+        ").";
+    else if (info.holidays.length)
+      dateWarning =
+        formatRange(fields.date) +
+        " is a public holiday (" +
+        info.holidays[0].title +
+        ").";
+  }
+  let count = null;
+  if (type === "extra")
+    count = countClasses(events, countMonth, countDay);
   const checks = draft ? writingChecks(draft.body) : [];
   const originalPhrases =
     data.notices.find((n) => n.id === recordId)?.keyPhrases || [];
@@ -339,6 +394,29 @@ export default function Announcements({
                 ))}
               </select>
             </label>
+            {type === "closure" && closures.length > 0 && (
+              <label>
+                Fill from the studio calendar
+                <select
+                  value=""
+                  onChange={(e) => {
+                    const entry = closures.find((c) => c.id === e.target.value);
+                    if (entry)
+                      setDetails({
+                        ...fields,
+                        ...closurePreset(entry, events),
+                      });
+                  }}
+                >
+                  <option value="">Choose a closure…</option>
+                  {closures.map((c) => (
+                    <option value={c.id} key={c.id}>
+                      {c.title} · {formatRange(c.start, c.end)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {template.fields
               .filter((field) => fieldShown(field, values))
               .map(([key, label, input, placeholder, optional, opts = {}]) => (
@@ -387,6 +465,92 @@ export default function Announcements({
                   )}
                 </label>
               ))}
+            {dateWarning && (
+              <p className="cal-hint" role="status">
+                {dateWarning} Check the date before you send this.
+              </p>
+            )}
+            {count && (
+              <div className="fee-calc">
+                <h3>Count lessons from the calendar</h3>
+                <div className="count-row">
+                  <label>
+                    Month
+                    <select
+                      value={countMonth}
+                      onChange={(e) => setCountMonth(e.target.value)}
+                    >
+                      {Array.from({ length: 14 }, (_, i) =>
+                        shiftMonth(today().slice(0, 7), i - 1),
+                      ).map((m) => (
+                        <option value={m} key={m}>
+                          {formatDay(m + "-01", {
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Class day
+                    <select
+                      value={countDay}
+                      onChange={(e) => setCountDay(e.target.value)}
+                    >
+                      {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+                        <option value={d} key={d}>
+                          {weekdays[d]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <p aria-live="polite">
+                  <b>
+                    {count.held.length} {weekdays[countDay]}{" "}
+                    {count.held.length === 1 ? "lesson" : "lessons"}
+                  </b>{" "}
+                  in {formatMonth(countMonth)}.
+                  {count.skipped.length > 0 &&
+                    " No class on " +
+                      count.skipped
+                        .map(
+                          (s) =>
+                            formatDay(s.date, {
+                              day: "numeric",
+                              month: "short",
+                            }) +
+                            " (" +
+                            s.event.title +
+                            ")",
+                        )
+                        .join(", ") +
+                      "."}
+                  {count.holidays.length > 0 &&
+                    " " +
+                      formatRange(count.holidays[0].date) +
+                      " is a public holiday that is not on your calendar yet."}
+                  {!holidaysKnown(countMonth) &&
+                    " Public holidays for this year are not included yet, so check the number."}
+                </p>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  disabled={
+                    !count.held.length ||
+                    values.weeks === String(count.held.length)
+                  }
+                  onClick={() =>
+                    setDetails({ ...fields, weeks: String(count.held.length) })
+                  }
+                >
+                  {values.weeks === String(count.held.length)
+                    ? "Using " + count.held.length
+                    : "Use " + count.held.length}
+                </button>
+              </div>
+            )}
             {type === "extra" && (
               <div className="fee-calc" aria-live="polite">
                 <h3>Extra lesson calculator</h3>
