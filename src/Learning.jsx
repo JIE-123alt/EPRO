@@ -637,14 +637,18 @@ export function Review({ data, change }) {
           <>
             <h2>
               {due.length
-                ? due.length + " words due today"
+                ? due.length +
+                  (due.length === 1 ? " word" : " words") +
+                  " due today"
                 : learned.length
                   ? "You’re up to date"
                   : "Your review deck starts here"}
             </h2>
             <p>
               {learned.length
-                ? learned.length + " words in your review deck."
+                ? learned.length +
+                  (learned.length === 1 ? " word" : " words") +
+                  " in your review deck."
                 : "Complete a lesson to add its vocabulary to your deck."}
             </p>
             {learned.length ? (

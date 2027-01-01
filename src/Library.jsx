@@ -6,6 +6,7 @@ import {
   NotebookPen,
   Plus,
   Search,
+  Trash2,
 } from "lucide-react";
 import {
   copyText,
@@ -142,6 +143,14 @@ export function Notebook({ data, change, toast }) {
     setNote("");
     toast("Note added.");
   }
+  function remove(entry) {
+    if (!window.confirm("Delete this note from your notebook?")) return;
+    change((p) => ({
+      ...p,
+      activityLog: p.activityLog.filter((e) => e.id !== entry.id),
+    }));
+    toast("Note deleted.");
+  }
   const entries = data.activityLog.filter(
     (e) => filter === "all" || e.type === filter,
   );
@@ -195,6 +204,15 @@ export function Notebook({ data, change, toast }) {
                 <small>{formatDay(e.date)}</small>
                 <p>{e.text}</p>
               </div>
+              {e.type === "manual" && (
+                <button
+                  className="icon-btn"
+                  aria-label={"Delete note: " + e.text.slice(0, 60)}
+                  onClick={() => remove(e)}
+                >
+                  <Trash2 />
+                </button>
+              )}
             </article>
           ))
         ) : (

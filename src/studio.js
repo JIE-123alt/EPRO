@@ -14,6 +14,7 @@ export const defaultData = {
   savedPhrases: [],
   rosters: [],
   track: "admin",
+  calendar: null, // null: use the built-in studio calendar
 };
 export const id = () =>
   globalThis.crypto?.randomUUID?.() ||
@@ -65,6 +66,9 @@ export function normalise(raw) {
   }
   data.streak = { ...defaultData.streak, ...raw?.streak };
   data.track = data.track === "general" ? "general" : "admin";
+  data.calendar = Array.isArray(data.calendar)
+    ? data.calendar.filter((e) => e?.id && e.title && e.start && e.end)
+    : null;
   if (!Number.isFinite(data.xp)) data.xp = 0;
   return data;
 }
